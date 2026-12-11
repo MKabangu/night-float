@@ -1,0 +1,561 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PGY-1 Night Float — On-Call Simulator</title>
+  <link rel="stylesheet" href="styles/main.css" />
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js" defer></script>
+  <script src="src/audio.js" defer></script>
+  <script src="src/data/cases.js" defer></script>
+  <script src="src/room3d.js" defer></script>
+  <script src="src/ui.js" defer></script>
+  <script src="src/game.js" defer></script>
+</head>
+<body>
+  <!-- 3D Viewport & Fallback Canvas -->
+  <div id="scene-container">
+    <canvas id="room-fallback-canvas" class="hidden"></canvas>
+    <div id="reticle" class="hidden">
+      <div class="reticle-dot"></div>
+      <div id="reticle-label" class="reticle-label hidden"></div>
+    </div>
+  </div>
+
+  <!-- Progressive Fatigue Blur Overlay & Pager Alarm Edge Flash -->
+  <div id="fatigue-blur-overlay"></div>
+  <div id="pager-alarm-flash" class="hidden"></div>
+  <div class="vignette"></div>
+
+  <!-- ================= UNIQUE TITLE SCREEN ================= -->
+  <div id="title-screen" class="screen-overlay title-terminal">
+    <div class="title-grid-bg"></div>
+
+    <div class="title-shell">
+      <!-- Left Column: Hospital Resident Badge & Briefing -->
+      <div class="resident-badge-card">
+        <div class="badge-lanyard-slot"></div>
+        <div class="badge-hospital-bar">
+          <span class="badge-hosp-name">METRO GENERAL MEDICAL CENTER</span>
+          <span class="badge-unit">MED-SURG CROSS-COVER</span>
+        </div>
+        <div class="badge-identity">
+          <div class="badge-avatar">MD</div>
+          <div>
+            <div class="badge-role">INTERN, PGY-1</div>
+            <div class="badge-name">Dr. Night Float</div>
+            <div class="badge-dept">Internal Medicine · Floor 4</div>
+          </div>
+        </div>
+        <div class="badge-stats-row">
+          <div class="badge-stat">
+            <span class="k">CENSUS</span>
+            <span class="v">42 Patients</span>
+          </div>
+          <div class="badge-stat">
+            <span class="k">SUPERVISION</span>
+            <span class="v">Dr. Vasquez (PGY-3)</span>
+          </div>
+          <div class="badge-stat">
+            <span class="k">SYSTEM</span>
+            <span class="v">Epoch + Haikoo</span>
+          </div>
+        </div>
+        <div class="badge-alert-strip">
+          <span class="pulse-dot"></span>
+          <span>PAGER ACTIVE · EXPECT INAPPROPRIATE ORDERS &amp; SLEEP DEPRIVATION</span>
+        </div>
+      </div>
+
+      <!-- Right Column: Title, Mode Cards & Controls -->
+      <div class="title-right-col">
+        <div class="title-kicker">PGY-1 CROSS-COVER SURVIVAL</div>
+        <h1 class="title-hero-heading">
+          SIGN-OUT <span class="amber-italic">ACCEPTED.</span>
+        </h1>
+        <p class="title-hero-sub">
+          One Epoch terminal. One relentless Haikoo pager. Seniors wanting premature consults, nurses wanting quick sedatives, an energy drink on the desk — and patients you actually have to walk out to examine.
+        </p>
+
+        <div class="shift-mode-cards">
+          <button class="mode-card primary" id="btn-title-full">
+            <div class="mode-card-top">
+              <span class="mode-name">Full Night Float</span>
+              <span class="mode-tag">11 PM – 5 AM</span>
+            </div>
+            <div class="mode-desc">10 cross-cover dilemmas · fatigue &amp; caffeine management</div>
+          </button>
+
+          <button class="mode-card" id="btn-title-showcase">
+            <div class="mode-card-top">
+              <span class="mode-name">Showcase Shift</span>
+              <span class="mode-tag">5–8 min · 5 cases</span>
+            </div>
+            <div class="mode-desc">Curated core scenarios · premature consult, "pain" CT &amp; acute crises</div>
+          </button>
+        </div>
+
+        <div class="title-utility-row">
+          <button class="util-btn" id="btn-title-controls">Controls</button>
+          <button class="util-btn" id="btn-title-settings">Settings</button>
+          <button class="util-btn" id="btn-title-credits">Clinical Pearls</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Bottom Live Ticker & Disclaimer -->
+    <div class="title-ticker">
+      <span class="ticker-tag">INCOMING</span>
+      <span class="ticker-text">RN: "Can we just get Haldol?" · Senior: "Put 'pain' on the CT." · Lab: "Critical K+ 6.4" · Your eyes are getting heavy...</span>
+    </div>
+    <div class="title-disclaimer">
+      Educational clinical judgment simulation with fictional patients and scenarios. Not for clinical guidance.
+    </div>
+  </div>
+
+  <!-- ================= WELCOME MODAL ================= -->
+  <div id="welcome-modal" class="modal-backdrop hidden">
+    <div class="modal-card compact centered">
+      <div class="eyebrow" id="welcome-mode-badge">SHOWCASE</div>
+      <h1 class="modal-hero">Night Float Begins</h1>
+      <div class="shift-hours" id="welcome-hours">11:00 PM → 1:00 AM</div>
+      <p class="modal-body-text">
+        Check the <strong>Epoch</strong> workstation on your desk and your <strong>Haikoo</strong> pager. When a bedside exam is needed, <strong>leave the call room through the door</strong> to examine the patient. Watch your <strong>Energy</strong>—energy drinks give instant alertness with a faster crash later; resting in bed costs time but resets your fatigue rate.
+      </p>
+      <p class="modal-sub-note">Good luck, Doctor.</p>
+      <button class="btn-emerald" id="btn-welcome-begin">Begin Shift</button>
+    </div>
+  </div>
+
+  <!-- ================= IN-GAME HUD ================= -->
+  <div id="hud" class="hidden">
+    <!-- Top Left -->
+    <div class="hud-top-left">
+      <div class="hud-clock" id="hud-clock">11:00 PM</div>
+      <div class="hud-mode" id="hud-mode">SHOWCASE</div>
+      <div class="hud-status" id="hud-status">Sit at the desk to start the shift.</div>
+    </div>
+
+    <!-- Top Center Alert / Timer / Knock -->
+    <div class="hud-top-center">
+      <div id="hud-knock-banner" class="hud-banner knock hidden">
+        <div class="banner-title">KNOCK AT THE DOOR</div>
+        <div class="banner-sub">Answer the door or press E</div>
+      </div>
+      <div id="hud-timer-banner" class="hud-banner urgent-timer hidden">
+        <div class="timer-sender" id="timer-sender">DR. VASQUEZ · PGY-3</div>
+        <div class="timer-clock" id="timer-clock">0:54</div>
+        <div class="timer-reason" id="timer-reason">Waiting on order</div>
+      </div>
+      <div id="hud-toast-stack" class="toast-stack"></div>
+    </div>
+
+    <!-- Top Right Meters & Buttons -->
+    <div class="hud-top-right">
+      <div class="meter-group" id="meter-group-energy">
+        <div class="meter-label">ENERGY</div>
+        <div class="meter-track"><div class="meter-fill energy" id="bar-energy" style="width: 100%"></div></div>
+        <div class="meter-val" id="val-energy">100</div>
+        <span class="crash-badge hidden" id="energy-rate-badge">×1.5</span>
+      </div>
+      <div class="meter-group">
+        <div class="meter-label">CLINICAL</div>
+        <div class="meter-track"><div class="meter-fill clinical" id="bar-clinical" style="width: 100%"></div></div>
+        <div class="meter-val" id="val-clinical">100</div>
+      </div>
+      <div class="meter-group">
+        <div class="meter-label">TENSION</div>
+        <div class="meter-track"><div class="meter-fill tension" id="bar-tension" style="width: 0%"></div></div>
+        <div class="meter-val" id="val-tension">0</div>
+      </div>
+      <div class="hud-icon-btns">
+        <button class="hud-pill-btn" id="btn-hud-log" title="Shift Log (L)">Log</button>
+        <button class="hud-pill-btn" id="btn-hud-music" title="Toggle Ambient Music (N)">♪</button>
+        <button class="hud-pill-btn" id="btn-hud-mute" title="Mute Audio (M)">🔊</button>
+        <button class="hud-pill-btn" id="btn-hud-pause" title="Pause (P)">⏸</button>
+      </div>
+    </div>
+
+    <!-- Bottom Left Key Hints -->
+    <div class="hud-bottom-left">
+      <span class="key-hint"><kbd>WASD</kbd> walk</span>
+      <span class="key-hint"><kbd>F</kbd> Haikoo</span>
+      <span class="key-hint"><kbd>Space</kbd> Epoch</span>
+      <span class="key-hint"><kbd>1</kbd><kbd>2</kbd><kbd>3</kbd> tabs</span>
+      <span class="key-hint"><kbd>E</kbd> door / bedside</span>
+      <span class="key-hint"><kbd>Esc</kbd> back</span>
+    </div>
+
+    <!-- Bottom Right Action Pills & Mini Haikoo Phone -->
+    <div class="hud-bottom-right">
+      <div class="action-pills">
+        <button class="action-pill urgent hidden" id="pill-urgent-case">
+          <span id="pill-urgent-text">Go to urgent patient</span> <kbd>G</kbd>
+        </button>
+        <button class="action-pill amber hidden" id="pill-knock">
+          <span>Answer knock</span> <kbd>E</kbd>
+        </button>
+        <button class="action-pill teal hidden" id="pill-bedside-door">
+          <span>Leave room: See Patient</span> <kbd>E</kbd>
+        </button>
+        <button class="action-pill cyan hidden" id="pill-energy-drink">
+          <span>Drink Energy Drink (0 min)</span> <kbd>R</kbd>
+        </button>
+        <button class="action-pill teal hidden" id="pill-pages">
+          <span id="pill-pages-count">1 new page</span> <kbd>F</kbd>
+        </button>
+        <button class="action-pill teal hidden" id="pill-sit-desk">
+          <span>Sit at desk</span> <kbd>C</kbd>
+        </button>
+        <button class="action-pill hidden" id="pill-leave-seat">
+          <span>Stand up</span> <kbd>Esc</kbd>
+        </button>
+      </div>
+
+      <!-- Mini Docked Haikoo Preview -->
+      <div id="phone-mini" class="phone-mini haiku-mini hidden">
+        <div class="haiku-mini-top">
+          <span class="haiku-logo-mini">Epoch</span>
+          <span id="phone-mini-time">11:06 PM</span>
+          <span class="badge-new" id="phone-mini-badge">0 NEW</span>
+        </div>
+        <div class="phone-mini-list" id="phone-mini-list"></div>
+      </div>
+    </div>
+
+    <!-- Subtitles -->
+    <div id="subtitle-box" class="subtitle-box hidden"></div>
+  </div>
+
+  <!-- ================= RAISED HAIKOO SMARTPHONE (EPIC HAIKU PARODY) ================= -->
+  <div id="phone-raised-backdrop" class="phone-raised-backdrop hidden">
+    <div class="phone-device haiku-device">
+      <!-- Cyan Haiku Status/Header Bar -->
+      <div class="haiku-top-blue">
+        <div class="haiku-status-row">
+          <span id="phone-time">1:55 AM</span>
+          <span class="haiku-signal">LTE ▮▮▮</span>
+        </div>
+        <div class="haiku-brand-row">
+          <div class="epic-wordmark small">Epoch</div>
+          <div class="haiku-user-pill">
+            <span>Intern, PGY-1 MD</span>
+            <span class="haiku-avatar-sm">MD</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Inbox List View -->
+      <div id="phone-view-inbox" class="haiku-body">
+        <div class="haiku-subbar">
+          <span class="haiku-subbar-title">Secure Chat · Haikoo</span>
+          <button class="haiku-close-link" id="btn-phone-lower">Lower [F]</button>
+        </div>
+        <div class="haiku-inbox-items" id="phone-inbox-items"></div>
+      </div>
+
+      <!-- Thread View (Matches Attached Epic Haiku Screenshot) -->
+      <div id="phone-view-thread" class="haiku-body hidden">
+        <div class="haiku-subbar">
+          <button class="haiku-back-link" id="btn-phone-back">‹ List</button>
+          <span class="haiku-sender-name" id="phone-thread-sender">RN Patel</span>
+          <button class="haiku-info-btn" id="btn-phone-info" title="Lower phone">ⓘ</button>
+        </div>
+
+        <!-- Teal Patient Context Banner -->
+        <button class="haiku-patient-banner" id="btn-phone-open-chart">
+          <div class="haiku-pt-avatar" id="haiku-pt-initials">HM</div>
+          <div class="haiku-pt-left">
+            <div class="haiku-pt-name" id="haiku-pt-name">Mercer, Harold</div>
+            <div class="haiku-pt-mrn" id="haiku-pt-mrn">MRN 8821-04</div>
+            <div class="haiku-pt-prob" id="haiku-pt-prob">Click to open in Epoch Chart</div>
+          </div>
+          <div class="haiku-pt-right">
+            <div id="haiku-pt-demo">64y M</div>
+            <div id="haiku-pt-room">Rm 412B</div>
+            <div id="haiku-pt-tag">URGENT</div>
+          </div>
+        </button>
+
+        <div class="haiku-messages" id="phone-messages"></div>
+
+        <div class="phone-timer-strip hidden" id="phone-timer-strip">
+          🔔 UNANSWERED PAGE — Respond within <span id="phone-timer-secs">180s</span>
+        </div>
+
+        <!-- Reply Options -->
+        <div class="haiku-reply-area" id="phone-reply-area"></div>
+
+        <!-- Decorative Haiku Bottom Composer Bar -->
+        <div class="haiku-composer-bar">
+          <div class="haiku-fake-input">Select a response above...</div>
+          <div class="haiku-composer-icons">
+            <span class="hc-icon urgent-ex">!</span>
+            <span class="hc-icon">🖼</span>
+            <span class="hc-icon bolt">💬⚡</span>
+            <span class="hc-icon">⌨</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= 3-TAB EPOCH WORKSTATION ================= -->
+  <div id="workstation-modal" class="modal-backdrop hidden">
+    <div class="epic-shell">
+      <!-- Top Sky-Blue ChartSpace Chrome -->
+      <div class="epic-topbar">
+        <div class="epic-topbar-left">
+          <span class="epic-wordmark">Epoch</span>
+          <span class="epic-env-title">ChartSpace — NIGHT FLOAT · INTERNAL MEDICINE</span>
+        </div>
+        <div class="epic-topbar-right">
+          <span class="epic-clock" id="ws-clock">11:19 PM</span>
+          <span class="epic-badge-pill">Pending: <strong id="tab-badge-count">0</strong></span>
+          <button class="epic-close-btn" id="btn-ws-close">Close (Esc)</button>
+        </div>
+      </div>
+
+      <!-- Patient Tab Strip & 3-Tab Workspace Bar -->
+      <div class="epic-main-area">
+        <!-- Left Storyboard Column (Epic Signature Sidebar) -->
+        <aside class="epic-storyboard" id="epic-storyboard">
+          <div class="sb-avatar-box">
+            <div class="sb-avatar" id="sb-avatar">--</div>
+            <div>
+              <div class="sb-name" id="sb-name">No Patient Open</div>
+              <div class="sb-sub" id="sb-demo">Select from Patient List</div>
+            </div>
+          </div>
+          <div class="sb-divider"></div>
+          <div class="sb-facts" id="sb-facts">
+            <div class="sb-fact"><span class="k">MRN:</span> <span class="v">—</span></div>
+            <div class="sb-fact"><span class="k">Room:</span> <span class="v">—</span></div>
+            <div class="sb-fact"><span class="k">Code:</span> <span class="v">—</span></div>
+            <div class="sb-fact"><span class="k">Allergies:</span> <span class="v">—</span></div>
+          </div>
+          <div class="sb-divider"></div>
+          <div class="sb-section-title">BED / FLOOR STATUS</div>
+          <div class="sb-bedside-status" id="sb-bedside-status">Not yet examined at bedside</div>
+          <div class="sb-divider"></div>
+          <div class="sb-section-title">NEW RESULTS / FLAGS</div>
+          <div class="sb-flags" id="sb-flags"></div>
+        </aside>
+
+        <!-- Right Main Content: 3 Tabs Only -->
+        <div class="epic-workspace">
+          <div class="epic-tabs-bar">
+            <button class="ws-tab epic-tab active" data-tab="worklist" id="tab-btn-worklist">
+              📋 1 Patient List
+            </button>
+            <button class="ws-tab epic-tab" data-tab="chart" id="tab-btn-chart">
+              📊 2 Summary
+            </button>
+            <button class="ws-tab epic-tab" data-tab="orders" id="tab-btn-orders">
+              📝 3 Orders
+            </button>
+          </div>
+
+          <!-- TAB 1: PATIENT LIST -->
+          <div class="ws-pane epic-pane" id="ws-pane-worklist">
+            <div class="epic-pane-header">Cross-Cover Sign-Out List (Floor 4)</div>
+            <div class="worklist-table-wrap">
+              <table class="epic-table">
+                <thead>
+                  <tr>
+                    <th>ACUITY</th>
+                    <th>PATIENT</th>
+                    <th>ROOM / UNIT</th>
+                    <th>OVERNIGHT ISSUE</th>
+                    <th>PAGED</th>
+                    <th>BEDSIDE</th>
+                    <th>STATUS</th>
+                  </tr>
+                </thead>
+                <tbody id="worklist-tbody"></tbody>
+              </table>
+            </div>
+            <div class="epic-footer">
+              <button class="epic-btn-primary" id="btn-open-selected-chart">Open Summary ↵</button>
+              <div class="epic-footer-note" id="worklist-footer-summary">
+                Select a patient to view their Epoch Summary.
+              </div>
+            </div>
+          </div>
+
+          <!-- TAB 2: SUMMARY (Simplified Epic Summary Grid) -->
+          <div class="ws-pane epic-pane hidden" id="ws-pane-chart">
+            <div class="epic-summary-grid" id="chart-content"></div>
+            <div class="epic-footer">
+              <div class="epic-footer-note" id="chart-footer-hint">
+                Review Vital Signs, Labs, MAR, and Notes. Leave the call room door [E] if a bedside exam is needed.
+              </div>
+              <div class="chart-footer-actions">
+                <button class="epic-btn-secondary" id="btn-chart-to-phone">Reply in Haikoo (F)</button>
+                <button class="epic-btn-primary" id="btn-chart-to-orders">Go to Orders →</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- TAB 3: ORDERS -->
+          <div class="ws-pane epic-pane hidden" id="ws-pane-orders">
+            <div class="orders-container epic-orders" id="orders-container"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= BEDSIDE / FLOOR VISIT MODAL ================= -->
+  <div id="bedside-modal" class="modal-backdrop hidden">
+    <div class="modal-card wide">
+      <div class="eyebrow">FLOOR 4 CORRIDOR · OUT OF CALL ROOM</div>
+      <h2 class="modal-title" id="bedside-title">Walk to Patient Bedside</h2>
+      <p class="modal-lead" id="bedside-lead">
+        Choose which patient room to walk into and examine in person (walking &amp; examining takes ~6 min of shift time).
+      </p>
+      <div id="bedside-room-list" class="bedside-room-list"></div>
+      <div id="bedside-exam-view" class="bedside-exam-view hidden"></div>
+      <div style="display:flex; justify-content:flex-end; margin-top:16px;">
+        <button class="btn-secondary" id="btn-bedside-return">Return to Call Room</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= DOOR KNOCK / FACE-TO-FACE MODAL ================= -->
+  <div id="knock-modal" class="modal-backdrop hidden">
+    <div class="modal-card wide">
+      <div class="eyebrow amber" id="knock-speaker-role">DOOR KNOCK · CORRIDOR</div>
+      <h2 class="modal-title" id="knock-speaker-name">Dr. Vasquez (PGY-3 Senior)</h2>
+      <div class="knock-dialogue" id="knock-dialogue"></div>
+      <div class="knock-choices" id="knock-choices"></div>
+    </div>
+  </div>
+
+  <!-- ================= CONTROLS MODAL ================= -->
+  <div id="controls-modal" class="modal-backdrop hidden">
+    <div class="modal-card wide">
+      <h2 class="modal-title">Controls</h2>
+      <p class="modal-lead">
+        Inspect your Epoch summary, check Haikoo pages, walk out the door to examine patients at bedside, and manage your energy before fatigue blurs your vision.
+      </p>
+      <div class="controls-table">
+        <div class="ctrl-row"><kbd>W A S D / Arrows</kbd><span>Walk around the call room. Mouse drag to look around.</span></div>
+        <div class="ctrl-row"><kbd>Click / C</kbd><span>Sit at the single Epoch workstation (or click the chair / energy drink / bed).</span></div>
+        <div class="ctrl-row"><kbd>Space / 1 2 3</kbd><span>Seated: open Epoch and switch between 1 Patient List, 2 Summary, 3 Orders.</span></div>
+        <div class="ctrl-row"><kbd>F</kbd><span>Raise or lower your Haikoo pager anywhere.</span></div>
+        <div class="ctrl-row"><kbd>E</kbd><span>Answer a knock at the door OR leave the room to examine a patient at bedside.</span></div>
+        <div class="ctrl-row"><kbd>R</kbd><span>Chug the Energy Drink on your desk (0 min cost, but faster energy drain afterward).</span></div>
+        <div class="ctrl-row"><kbd>Bed (Click)</kbd><span>Take a 25-min power nap (restores energy &amp; resets drain rate, but clocks keep ticking!).</span></div>
+        <div class="ctrl-row"><kbd>Esc / M / N / L / P</kbd><span>Back/Stand up · Mute · Ambient music · Shift Log · Pause.</span></div>
+      </div>
+      <button class="btn-emerald" id="btn-controls-close" style="margin-top:16px;">Got It</button>
+    </div>
+  </div>
+
+  <!-- ================= SETTINGS MODAL ================= -->
+  <div id="settings-modal" class="modal-backdrop hidden">
+    <div class="modal-card compact">
+      <h2 class="modal-title">Settings</h2>
+      <div class="settings-list">
+        <label class="setting-row">
+          <div>
+            <div class="setting-name">Alarming Pager &amp; SFX</div>
+            <div class="setting-desc">Multi-burst pager tones, nag chirps, door knocks, can crack</div>
+          </div>
+          <input type="checkbox" id="opt-sfx" checked />
+        </label>
+        <label class="setting-row">
+          <div>
+            <div class="setting-name">Ambient Call-Room Synth</div>
+            <div class="setting-desc">Subtle late-night generative background pad</div>
+          </div>
+          <input type="checkbox" id="opt-music" checked />
+        </label>
+        <label class="setting-row">
+          <div>
+            <div class="setting-name">Page Countdown Timers</div>
+            <div class="setting-desc">Disable for relaxed untimed clinical practice</div>
+          </div>
+          <input type="checkbox" id="opt-timers" checked />
+        </label>
+        <label class="setting-row">
+          <div>
+            <div class="setting-name">Energy Meter &amp; Fatigue Blur</div>
+            <div class="setting-desc">Depletes energy over time with progressive blur; disable for relaxed play</div>
+          </div>
+          <input type="checkbox" id="opt-energy" checked />
+        </label>
+      </div>
+      <button class="btn-emerald" id="btn-settings-close">Save &amp; Close</button>
+    </div>
+  </div>
+
+  <!-- ================= CLINICAL NOTES / CREDITS MODAL ================= -->
+  <div id="credits-modal" class="modal-backdrop hidden">
+    <div class="modal-card wide scrollable">
+      <h2 class="modal-title">Clinical Pearls &amp; Survival Guide</h2>
+      <div class="notes-grid">
+        <div class="note-card">
+          <h4>1. Premature Consults</h4>
+          <p>Never call Cardiology before the repeat troponin delta, ECG, and renal context are in—unless the patient has active ACS or instability.</p>
+        </div>
+        <div class="note-card">
+          <h4>2. Real Imaging Indications</h4>
+          <p>Writing "pain" on a CT order gets bounced by Radiology and skips your physical exam. Examine the belly and check allergies/MAR first.</p>
+        </div>
+        <div class="note-card">
+          <h4>3. See the Patient at Bedside</h4>
+          <p>Walk out the call room door to examine unstable, delirious, or abdominal-pain patients. Bedside exams reveal hypoxia, guarding, and retention.</p>
+        </div>
+        <div class="note-card">
+          <h4>4. Energy Drink vs. Bed Rest</h4>
+          <p>Caffeine buys immediate clarity with zero time cost, but causes a faster fatigue crash later. Resting in bed costs 25 min while pages keep ticking.</p>
+        </div>
+      </div>
+      <button class="btn-emerald" id="btn-credits-close">Close</button>
+    </div>
+  </div>
+
+  <!-- ================= SHIFT LOG MODAL ================= -->
+  <div id="log-modal" class="modal-backdrop hidden">
+    <div class="modal-card wide scrollable">
+      <div class="modal-header-row">
+        <h2 class="modal-title">Shift Log &amp; Decisions</h2>
+        <button class="ws-close-btn" id="btn-log-close">Close (Esc)</button>
+      </div>
+      <div id="log-entries" class="log-entries"></div>
+    </div>
+  </div>
+
+  <!-- ================= PAUSE MODAL ================= -->
+  <div id="pause-modal" class="modal-backdrop hidden">
+    <div class="modal-card compact centered">
+      <div class="eyebrow">PAUSED</div>
+      <h2 class="modal-title">Shift Paused</h2>
+      <div class="pause-actions">
+        <button class="btn-emerald" id="btn-pause-resume">Resume Shift</button>
+        <button class="btn-secondary" id="btn-pause-controls">Controls</button>
+        <button class="btn-secondary" id="btn-pause-settings">Settings</button>
+        <button class="btn-danger" id="btn-pause-quit">End Shift &amp; Return to Title</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= MORNING SIGN-OUT DEBRIEF ================= -->
+  <div id="debrief-modal" class="modal-backdrop hidden">
+    <div class="modal-card wide scrollable">
+      <div class="eyebrow" id="debrief-eyebrow">07:00 AM · MORNING SIGN-OUT</div>
+      <h2 class="modal-title" id="debrief-title">Shift Complete</h2>
+      <div class="debrief-scores" id="debrief-scores"></div>
+      <div class="debrief-summary" id="debrief-summary"></div>
+      <h3 class="debrief-section-title">Case-by-Case Attending Review</h3>
+      <div class="debrief-cases" id="debrief-cases"></div>
+      <div class="debrief-actions">
+        <button class="btn-emerald" id="btn-debrief-replay">Play Again</button>
+        <button class="btn-secondary" id="btn-debrief-title">Return to Title</button>
+      </div>
+    </div>
+  </div>
+</body>
+</html>

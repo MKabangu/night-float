@@ -1,0 +1,704 @@
+(function () {
+  class NightFloatGame {
+    constructor() {
+      this.room = new window.CallRoom3D();
+      this.ui = new window.UIManager(this);
+
+      this.settings = {
+        sfx: true,
+        music: true,
+        timers: true,
+        energyEnabled: true
+      };
+
+      this.state = 'title'; // 'title' | 'playing' | 'paused' | 'debrief'
+      this.modeName = 'showcase';
+      this.allPool = [];
+      this.activeCases = [];
+      this.nextSpawnIndex = 0;
+      this.selectedCase = null;
+      this.hasSatOnce = false;
+      this.pendingKnock = null;
+
+      this.energy = 100;
+      this.energyDrainMultiplier = 1.0;
+      this.baseEnergyDrainPerSec = 0.25;
+
+      this.clinicalScore = 100;
+      this.tensionScore = 0;
+      this.clockMinutes = 23 * 60; // 11:00 PM
+      this.clockStr = '11:00 PM';
+      this.logs = [];
+      this.tickInterval = null;
+
+      this.bindUIEvents();
+      this.bindKeyboard();
+      this.room.onInteract = (id) => this.handleRoomInteract(id);
+    }
+
+    bindUIEvents() {
+      document.getElementById('btn-title-controls').addEventListener('click', () => {
+        window.NightAudio.playClick();
+        this.ui.el.controlsModal.classList.remove('hidden');
+      });
+      document.getElementById('btn-title-full').addEventListener('click', () => {
+        window.NightAudio.playClick();
+        this.prepareShift('full');
+      });
+      document.getElementById('btn-title-showcase').addEventListener('click', () => {
+        window.NightAudio.playClick();
+        this.prepareShift('showcase');
+      });
+      document.getElementById('btn-title-settings').addEventListener('click', () => {
+        window.NightAudio.playClick();
+        this.ui.el.settingsModal.classList.remove('hidden');
+      });
+      document.getElementById('btn-title-credits').addEventListener('click', () => {
+        window.NightAudio.playClick();
+        this.ui.el.creditsModal.classList.remove('hidden');
+      });
+
+      document.getElementById('btn-welcome-begin').addEventListener('click', () => {
+        window.NightAudio.playClick();
+        this.ui.el.welcomeModal.classList.add('hidden');
+        this.startShift();
+      });
+
+      document.getElementById('btn-controls-close').addEventListener('click', () => {
+        window.NightAudio.playClick();
+        this.ui.el.controlsModal.classList.add('hidden');
+      });
+      document.getElementById('btn-settings-close').addEventListener('click', () => {
+        this.settings.sfx = document.getElementById('opt-sfx').checked;
+        this.settings.music = document.getElementById('opt-music').checked;
+        this.settings.timers = document.getElementById('opt-timers').checked;
+        this.settings.energyEnabled = document.getElementById('opt-energy').checked;
+        window.NightAudio.sfxEnabled = this.settings.sfx;
+        window.NightAudio.musicEnabled = this.settings.music;
+        window.NightAudio.refreshMusic();
+        window.NightAudio.playClick();
+        this.ui.el.settingsModal.classList.add('hidden');
+        this.ui.updateHUD();
+      });
+      document.getElementById('btn-credits-close').addEventListener('click', () => {
+        window.NightAudio.playClick();
+        this.ui.el.creditsModal.classList.add('hidden');
+      });
+      document.getElementById('btn-log-close').addEventListener('click', () => {
+        window.NightAudio.playClick();
+        this.ui.el.logModal.classList.add('hidden');
+      });
+
+      document.getElementById('btn-hud-log').addEventListener('click', () => {
+        window.NightAudio.playClick();
+        this.ui.renderLog();
+        this.ui.el.logModal.classList.remove('hidden');
+      });
+      document.getElementById('btn-hud-music').addEventListener('click', () => {
+        this.settings.music = !this.settings.music;
+        document.getElementById('opt-music').checked = this.settings.music;
+        window.NightAudio.musicEnabled = this.settings.music;
+        window.NightAudio.refreshMusic();
+        this.ui.toast(`Ambient music ${this.settings.music ? 'enabled' : 'disabled'}.`);
+      });
+      document.getElementById('btn-hud-mute').addEventListener('click', () => {
+        window.NightAudio.muted = !window.NightAudio.muted;
+        window.NightAudio.refreshMusic();
+        document.getElementById('btn-hud-mute').textContent = window.NightAudio.muted ? '🔇' : '🔊';
+      });
+      document.getElementById('btn-hud-pause').addEventListener('click', () => this.togglePause());
+
+      document.getElementById('phone-mini').addEventListener('click', () => this.ui.togglePhone(true));
+      document.getElementById('pill-pages').addEventListener('click', () => this.ui.togglePhone(true));
+      document.getElementById('pill-knock').addEventListener('click', () => this.answerKnock());
+      document.getElementById('pill-bedside-door').addEventListener('click', () => this.leaveRoomForBedside());
+      document.getElementById('pill-energy-drink').addEventListener('click', () => this.drinkEnergyDrink());
+      document.getElementById('pill-sit-desk').addEventListener('click', () => this.sitDown());
+      document.getElementById('pill-leave-seat').addEventListener('click', () => this.standUp());
+      document.getElementById('pill-urgent-case').addEventListener('click', () => this.jumpToUrgentCase());
+
+      // Haikoo Phone controls
+      document.getElementById('btn-phone-lower').addEventListener('click', () => this.ui.togglePhone(false));
+      document.getElementById('btn-phone-info').addEventListener('click', () => this.ui.togglePhone(false));
+      document.getElementById('btn-phone-back').addEventListener('click', () => {
+        window.NightAudio.playClick();
+        this.ui.renderPhoneInbox();
+      });
+      document.getElementById('btn-phone-open-chart').addEventListener('click', () => {
+        if (!this.ui.activePhoneThreadId) return;
+        this.sitDown();
+        this.ui.openWorkstation('chart', this.ui.activePhoneThreadId);
+      });
+
+      // Epoch 3-Tab Workstation controls
+      document.querySelectorAll('.ws-tab').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          window.NightAudio.playClick();
+          this.ui.openWorkstation(btn.dataset.tab);
+        });
+      });
+      document.getElementById('btn-ws-close').addEventListener('click', () => {
+        window.NightAudio.playClick();
+        this.ui.closeWorkstation();
+      });
+      document.getElementById('btn-open-selected-chart').addEventListener('click', () => {
+        if (this.selectedCase) {
+          window.NightAudio.playClick();
+          this.ui.openWorkstation('chart', this.selectedCase.id);
+        }
+      });
+      document.getElementById('btn-chart-to-orders').addEventListener('click', () => {
+        window.NightAudio.playClick();
+        this.ui.openWorkstation('orders');
+      });
+      document.getElementById('btn-chart-to-phone').addEventListener('click', () => {
+        if (!this.selectedCase) return;
+        this.ui.closeWorkstation();
+        this.ui.activePhoneThreadId = this.selectedCase.id;
+        this.ui.togglePhone(true);
+      });
+
+      // Bedside corridor return
+      document.getElementById('btn-bedside-return').addEventListener('click', () => {
+        window.NightAudio.playDoorFootsteps();
+        this.ui.el.bedsideModal.classList.add('hidden');
+        this.ui.updateHUD();
+      });
+
+      // Pause & Debrief
+      document.getElementById('btn-pause-resume').addEventListener('click', () => this.togglePause(false));
+      document.getElementById('btn-pause-controls').addEventListener('click', () => this.ui.el.controlsModal.classList.remove('hidden'));
+      document.getElementById('btn-pause-settings').addEventListener('click', () => this.ui.el.settingsModal.classList.remove('hidden'));
+      document.getElementById('btn-pause-quit').addEventListener('click', () => this.returnToTitle());
+
+      document.getElementById('btn-debrief-replay').addEventListener('click', () => {
+        this.ui.el.debriefModal.classList.add('hidden');
+        this.prepareShift(this.modeName);
+      });
+      document.getElementById('btn-debrief-title').addEventListener('click', () => {
+        this.ui.el.debriefModal.classList.add('hidden');
+        this.returnToTitle();
+      });
+    }
+
+    bindKeyboard() {
+      window.addEventListener('keydown', (e) => {
+        if (this.state !== 'playing' && this.state !== 'paused') return;
+
+        if (e.code === 'KeyF') {
+          e.preventDefault();
+          if (this.hasSatOnce) this.ui.togglePhone();
+        } else if (e.code === 'KeyC') {
+          if (this.room.mode === 'standing') this.sitDown();
+        } else if (e.code === 'KeyR') {
+          if (this.hasSatOnce) this.drinkEnergyDrink();
+        } else if (e.code === 'KeyE') {
+          if (this.pendingKnock) {
+            this.answerKnock();
+          } else if (this.hasSatOnce) {
+            this.leaveRoomForBedside();
+          }
+        } else if (e.code === 'KeyG') {
+          this.jumpToUrgentCase();
+        } else if (e.code === 'KeyL') {
+          this.ui.renderLog();
+          this.ui.el.logModal.classList.toggle('hidden');
+        } else if (e.code === 'KeyM') {
+          document.getElementById('btn-hud-mute').click();
+        } else if (e.code === 'KeyN') {
+          document.getElementById('btn-hud-music').click();
+        } else if (e.code === 'KeyP') {
+          this.togglePause();
+        } else if (e.code === 'Digit1' && this.room.mode === 'seated') {
+          this.ui.openWorkstation('worklist');
+        } else if (e.code === 'Digit2' && this.room.mode === 'seated') {
+          this.ui.openWorkstation('chart');
+        } else if (e.code === 'Digit3' && this.room.mode === 'seated') {
+          this.ui.openWorkstation('orders');
+        } else if (e.code === 'Space' && this.room.mode === 'seated' && !this.ui.phoneRaised) {
+          e.preventDefault();
+          if (this.ui.isWorkstationOpen()) {
+            this.ui.closeWorkstation();
+          } else {
+            this.ui.openWorkstation(this.selectedCase ? 'chart' : 'worklist');
+          }
+        } else if (e.code === 'Tab' && this.ui.isWorkstationOpen()) {
+          e.preventDefault();
+          const tabs = ['worklist', 'chart', 'orders'];
+          const next = tabs[(tabs.indexOf(this.ui.activeTab) + 1) % tabs.length];
+          this.ui.openWorkstation(next);
+        } else if (e.code === 'Escape') {
+          this.handleEscape();
+        }
+      });
+    }
+
+    handleEscape() {
+      if (!this.ui.el.bedsideModal.classList.contains('hidden')) {
+        this.ui.el.bedsideModal.classList.add('hidden');
+      } else if (!this.ui.el.controlsModal.classList.contains('hidden')) {
+        this.ui.el.controlsModal.classList.add('hidden');
+      } else if (!this.ui.el.settingsModal.classList.contains('hidden')) {
+        this.ui.el.settingsModal.classList.add('hidden');
+      } else if (!this.ui.el.creditsModal.classList.contains('hidden')) {
+        this.ui.el.creditsModal.classList.add('hidden');
+      } else if (!this.ui.el.logModal.classList.contains('hidden')) {
+        this.ui.el.logModal.classList.add('hidden');
+      } else if (this.ui.phoneRaised) {
+        this.ui.togglePhone(false);
+      } else if (this.ui.isWorkstationOpen()) {
+        this.ui.closeWorkstation();
+      } else if (this.room.mode === 'seated') {
+        this.standUp();
+      } else {
+        this.togglePause();
+      }
+    }
+
+    prepareShift(modeName) {
+      this.modeName = modeName;
+      this.ui.el.titleScreen.classList.add('hidden');
+      this.ui.el.welcomeModeBadge.textContent = modeName === 'showcase' ? 'SHOWCASE' : 'FULL NIGHT FLOAT';
+      this.ui.el.welcomeHours.textContent = modeName === 'showcase' ? '11:00 PM → 1:00 AM' : '11:00 PM → 5:00 AM';
+      this.ui.el.welcomeModal.classList.remove('hidden');
+    }
+
+    startShift() {
+      const raw = JSON.parse(JSON.stringify(window.NIGHT_CASES));
+      this.allPool = this.modeName === 'showcase' ? raw.filter((c) => c.showcase) : raw;
+      this.activeCases = [];
+      this.nextSpawnIndex = 0;
+      this.selectedCase = null;
+      this.hasSatOnce = false;
+      this.pendingKnock = null;
+
+      this.energy = 100;
+      this.energyDrainMultiplier = 1.0;
+      this.clinicalScore = 100;
+      this.tensionScore = 0;
+      this.clockMinutes = 23 * 60;
+      this.updateClockString();
+      this.logs = [];
+      this.tickCounter = 0;
+
+      this.state = 'playing';
+      this.room.setMode('standing');
+      this.room.playerPos = { x: 0.4, y: 1.62, z: 2.0 };
+      this.room.yaw = 0.32;
+      this.room.pitch = -0.06;
+
+      this.ui.el.hud.classList.remove('hidden');
+      this.refresh3DMonitors();
+      this.ui.updateHUD();
+
+      window.NightAudio.ensureContext();
+      window.NightAudio.refreshMusic();
+
+      if (this.tickInterval) clearInterval(this.tickInterval);
+      this.tickInterval = setInterval(() => this.onTick(), 1000);
+    }
+
+    returnToTitle() {
+      if (this.tickInterval) clearInterval(this.tickInterval);
+      this.state = 'title';
+      this.ui.closeWorkstation();
+      this.ui.togglePhone(false);
+      this.ui.el.bedsideModal.classList.add('hidden');
+      this.ui.el.pauseModal.classList.add('hidden');
+      this.ui.el.hud.classList.add('hidden');
+      this.energy = 100;
+      this.ui.updateFatigueBlur();
+      this.ui.el.alarmFlash.classList.add('hidden');
+      this.ui.el.titleScreen.classList.remove('hidden');
+      window.NightAudio.stopAmbientMusic();
+    }
+
+    togglePause(force) {
+      if (this.state !== 'playing' && this.state !== 'paused') return;
+      const pauseNow = typeof force === 'boolean' ? force : this.state === 'playing';
+      this.state = pauseNow ? 'paused' : 'playing';
+      this.ui.el.pauseModal.classList.toggle('hidden', !pauseNow);
+    }
+
+    handleRoomInteract(id) {
+      if (this.state !== 'playing') return;
+      if (id === 'chair') {
+        this.sitDown();
+      } else if (id === 'energydrink') {
+        this.drinkEnergyDrink();
+      } else if (id === 'bed') {
+        this.restInBed();
+      } else if (id === 'door') {
+        if (this.pendingKnock) {
+          this.answerKnock();
+        } else if (this.hasSatOnce) {
+          this.leaveRoomForBedside();
+        } else {
+          window.NightAudio.playClick();
+          this.ui.toast('Sit at your Epoch workstation first to get your sign-out list!', 'warn');
+        }
+      } else if (id.startsWith('monitor_')) {
+        this.sitDown();
+        this.ui.openWorkstation('worklist');
+      }
+    }
+
+    drinkEnergyDrink() {
+      if (!this.hasSatOnce) return;
+      if (!this.settings.energyEnabled) {
+        this.ui.toast('Energy meter is currently disabled in Settings.');
+        return;
+      }
+      window.NightAudio.playCanCrack();
+      this.energy = Math.min(100, this.energy + 55);
+      this.energyDrainMultiplier = +(this.energyDrainMultiplier * 1.45).toFixed(2);
+      this.ui.toast(
+        `Chugged Energy Drink (+55 Energy, 0 min)! Caffeine crash rate now ×${this.energyDrainMultiplier.toFixed(1)}.`,
+        'warn'
+      );
+      this.addLog('Self-Care', 'Energy Drink', `Restored +55 Energy with 0 min cost; drain rate increased to ×${this.energyDrainMultiplier.toFixed(1)}.`, true);
+      this.ui.updateHUD();
+    }
+
+    restInBed() {
+      if (!this.hasSatOnce) {
+        this.ui.toast('Your shift literally just started—sit at the desk first!', 'warn');
+        return;
+      }
+      window.NightAudio.playClick();
+      this.advanceClock(25);
+      this.energy = Math.min(100, this.energy + 75);
+      this.energyDrainMultiplier = 1.0;
+
+      // Resting costs time — active page timers tick down 45s!
+      const openUnreplied = this.activeCases.filter((c) => !c._pageReplied);
+      openUnreplied.forEach((c) => {
+        if (c._remainingSec > 0) c._remainingSec = Math.max(5, c._remainingSec - 45);
+      });
+
+      this.ui.toast(
+        `Power-napped 25 min (+75 Energy, drain rate reset to ×1.0).${openUnreplied.length ? ' Unanswered pages kept ticking!' : ''}`,
+        openUnreplied.length ? 'urgent' : 'normal'
+      );
+      this.addLog('Self-Care', 'Call Bed Rest', 'Slept 25 min: restored +75 Energy and reset fatigue rate to normal (×1.0).', true);
+      this.ui.updateHUD();
+    }
+
+    leaveRoomForBedside() {
+      if (!this.hasSatOnce) return;
+      window.NightAudio.playDoorFootsteps();
+      if (this.room.mode === 'seated') {
+        this.room.setMode('standing');
+      }
+      this.ui.openBedsideCorridor();
+    }
+
+    completeBedsideExam(c) {
+      window.NightAudio.playDoorFootsteps();
+      this.advanceClock(6);
+      if (!c._bedsideExamined) {
+        c._bedsideExamined = true;
+        c.chart.notes.push(`${this.clockStr} Intern Bedside Exam: ${c.bedsideExam.summary}`);
+        this.addLog(c.patient, 'Bedside Exam', c.bedsideExam.unlockNote, true);
+      }
+      this.refresh3DMonitors();
+      this.ui.updateHUD();
+    }
+
+    sitDown() {
+      window.NightAudio.playClick();
+      this.room.setMode('seated');
+      if (!this.hasSatOnce) {
+        this.hasSatOnce = true;
+        this.ui.showSubtitle('Orientation', 'Click the Epoch monitor (Space) · Haikoo pager (F) · Exit door (E) to examine patients at bedside.', 7000);
+        setTimeout(() => this.spawnNextCase(), 900);
+        setTimeout(() => this.spawnNextCase(), 3800);
+      }
+      this.ui.updateHUD();
+    }
+
+    standUp() {
+      window.NightAudio.playClick();
+      this.ui.closeWorkstation();
+      this.room.setMode('standing');
+      this.ui.updateHUD();
+    }
+
+    spawnNextCase() {
+      if (this.nextSpawnIndex >= this.allPool.length) return;
+      const c = this.allPool[this.nextSpawnIndex];
+      this.nextSpawnIndex += 1;
+      c._resolved = false;
+      c._pageReplied = false;
+      c._chartInspected = false;
+      c._bedsideExamined = false;
+      c._clarified = false;
+      c._nagCount = 0;
+      c._remainingSec = c.timerSeconds;
+      c._messages = c.pagerThread.initialMessages.slice();
+
+      this.activeCases.push(c);
+      if (!this.selectedCase) this.selectedCase = c;
+
+      window.NightAudio.playPager(c.priority === 'STAT');
+      this.ui.toast(
+        `🚨 HAIKOO PAGE (${c.priority}) — ${c.sender}: ${c.issueShort}`,
+        c.priority === 'STAT' ? 'urgent' : 'warn'
+      );
+
+      if (c.hasKnock && !this.pendingKnock) {
+        setTimeout(() => {
+          if (this.state === 'playing' && !c._resolved) {
+            this.pendingKnock = c;
+            window.NightAudio.playKnock();
+            this.ui.updateHUD();
+          }
+        }, 2500);
+      }
+
+      this.refresh3DMonitors();
+      this.ui.updateHUD();
+      if (this.ui.isWorkstationOpen() && this.ui.activeTab === 'worklist') {
+        this.ui.renderWorklistTab();
+      }
+    }
+
+    answerKnock() {
+      if (!this.pendingKnock) return;
+      window.NightAudio.playClick();
+      this.ui.showKnockModal(this.pendingKnock);
+    }
+
+    resolveKnock(caseObj, choice) {
+      window.NightAudio.playClick();
+      this.pendingKnock = null;
+      this.adjustScores(choice.clinicalDelta, choice.tensionDelta);
+      this.ui.showSubtitle(caseObj.knockData.speaker, choice.subtitle, 6500);
+      this.addLog(caseObj.patient, 'Door Knock', `${choice.label} → ${choice.subtitle}`, choice.clinicalDelta >= 0);
+      this.ui.updateHUD();
+    }
+
+    selectCase(caseId) {
+      const found = this.activeCases.find((c) => c.id === caseId);
+      if (found) {
+        this.selectedCase = found;
+        this.refresh3DMonitors();
+      }
+    }
+
+    jumpToUrgentCase() {
+      const stat = this.activeCases.find((c) => !c._resolved && c.priority === 'STAT');
+      if (!stat) return;
+      this.sitDown();
+      this.ui.openWorkstation('chart', stat.id);
+    }
+
+    askClarifyingQuestion(c) {
+      window.NightAudio.playClick();
+      c._clarified = true;
+      c._messages.push({
+        from: 'outgoing',
+        time: this.clockStr,
+        text: c.pagerThread.clarifyOption.label.replace(/^Ask[^:]*:\s*"|"$/g, '')
+      });
+      c._messages.push({
+        from: 'incoming',
+        time: this.clockStr,
+        text: c.pagerThread.clarifyOption.unlockNote
+      });
+      this.addLog(c.patient, 'Clarified Context', c.pagerThread.clarifyOption.unlockNote, true);
+    }
+
+    replyToPage(c, replyOpt) {
+      window.NightAudio.playClick();
+      c._pageReplied = true;
+      c._pageOutcome = replyOpt.outcome;
+      c._messages.push({
+        from: 'outgoing',
+        time: this.clockStr,
+        text: replyOpt.label
+      });
+      c._messages.push({
+        from: 'incoming',
+        time: this.clockStr,
+        text: replyOpt.responseMsg
+      });
+
+      this.adjustScores(replyOpt.clinicalDelta, replyOpt.tensionDelta);
+      if (replyOpt.outcome === 'bad') {
+        window.NightAudio.playWarning();
+        this.ui.toast(replyOpt.responseMsg, 'urgent');
+      } else {
+        window.NightAudio.playSignSuccess();
+      }
+
+      this.addLog(c.patient, 'Haikoo Reply', replyOpt.logNote, replyOpt.outcome === 'good');
+      this.ui.updateHUD();
+      this.checkShiftCompletion();
+    }
+
+    commitOrderPlan(c, orderOpt, indicationId) {
+      let cDelta = orderOpt.clinicalDelta;
+      let tDelta = orderOpt.tensionDelta;
+      let feedback = orderOpt.feedback;
+      let quality = orderOpt.quality;
+
+      if (indicationId && c.orderPlan.indications) {
+        const ind = c.orderPlan.indications.find((i) => i.id === indicationId);
+        if (ind && ind.quality === 'bad') {
+          cDelta -= 6;
+          tDelta += 8;
+          quality = quality === 'good' ? 'mixed' : 'bad';
+          feedback += ` (Radiology/Consult note: "${ind.text}" is an inadequate clinical indication.)`;
+        }
+      }
+
+      c._resolved = true;
+      c._chosenOrderTitle = orderOpt.title;
+      c._chosenFeedback = feedback;
+      c._orderQuality = quality;
+
+      if (!c._pageReplied) {
+        c._pageReplied = true;
+        c._pageOutcome = quality;
+      }
+
+      this.adjustScores(cDelta, tDelta);
+      if (quality === 'good') {
+        window.NightAudio.playSignSuccess();
+        this.ui.toast(`Signed Epoch orders for ${c.patient} ✓`);
+      } else {
+        window.NightAudio.playWarning();
+        this.ui.toast(`Concern flagged on ${c.patient} — see Attending Note`, 'urgent');
+      }
+
+      this.addLog(c.patient, 'Epoch Orders', `${orderOpt.title} — ${feedback}`, quality === 'good');
+      this.refresh3DMonitors();
+      this.ui.updateHUD();
+
+      this.advanceClock(20);
+      const unresolvedCount = this.activeCases.filter((x) => !x._resolved).length;
+      if (this.nextSpawnIndex < this.allPool.length && unresolvedCount < 3) {
+        setTimeout(() => {
+          if (this.state === 'playing') this.spawnNextCase();
+        }, 1400);
+      }
+
+      this.checkShiftCompletion();
+    }
+
+    checkShiftCompletion() {
+      const allSpawned = this.nextSpawnIndex >= this.allPool.length;
+      const allResolved = this.activeCases.length > 0 && this.activeCases.every((c) => c._resolved);
+      if (allSpawned && allResolved) {
+        setTimeout(() => {
+          if (this.state === 'playing') {
+            this.state = 'debrief';
+            if (this.tickInterval) clearInterval(this.tickInterval);
+            this.ui.closeWorkstation();
+            this.ui.togglePhone(false);
+            this.ui.el.bedsideModal.classList.add('hidden');
+            this.energy = 100;
+            this.ui.updateFatigueBlur();
+            this.ui.el.alarmFlash.classList.add('hidden');
+            this.ui.showDebrief();
+          }
+        }, 1200);
+      }
+    }
+
+    onTick() {
+      if (this.state !== 'playing' || !this.hasSatOnce) return;
+
+      this.tickCounter += 1;
+
+      // Deplete Energy slowly -> progressive screen blur (when enabled)
+      if (this.settings.energyEnabled) {
+        this.energy = Math.max(0, this.energy - this.baseEnergyDrainPerSec * this.energyDrainMultiplier);
+        if (this.tickCounter % 15 === 0 && this.energy < 25) {
+          this.ui.toast('Your vision is blurring from exhaustion—drink an Energy Drink [R] or rest in bed!', 'warn');
+        }
+      }
+
+      // Annoying re-page nagging every 18 seconds on unanswered pages!
+      if (this.tickCounter % 18 === 0) {
+        const waiting = this.activeCases.filter((c) => !c._pageReplied);
+        if (waiting.length > 0) {
+          const target = waiting[0];
+          const nags = target.repageNags || [];
+          const nagText = nags[target._nagCount % Math.max(1, nags.length)] || '?? Still waiting on your response!';
+          target._nagCount += 1;
+          target._messages.push({ from: 'incoming', time: this.clockStr, text: nagText });
+          window.NightAudio.playNagChirp();
+          this.ui.toast(`🔔 RE-PAGE (${target.sender}): "${nagText}"`, 'urgent');
+          if (this.ui.phoneRaised && this.ui.activePhoneThreadId === target.id) {
+            this.ui.openPhoneThread(target.id);
+          }
+        }
+      }
+
+      // Spawn remaining cases periodically
+      if (this.tickCounter % 42 === 0 && this.nextSpawnIndex < this.allPool.length) {
+        const unresolved = this.activeCases.filter((c) => !c._resolved).length;
+        if (unresolved < 3) this.spawnNextCase();
+      }
+
+      if (this.settings.timers) {
+        this.activeCases.forEach((c) => {
+          if ((!c._pageReplied || !c._resolved) && c._remainingSec > 0) {
+            c._remainingSec -= 1;
+            if (c._remainingSec === 0) {
+              this.adjustScores(-6, 10);
+              window.NightAudio.playWarning();
+              this.ui.toast(`Delayed response on ${c.patient} — ${c.sender} escalating!`, 'urgent');
+              this.addLog(c.patient, 'Timer Expired', `${c.sender} waited too long for response.`, false);
+            }
+          }
+        });
+      }
+
+      this.ui.updateHUD();
+      if (this.ui.phoneRaised && this.ui.activePhoneThreadId) {
+        const cur = this.activeCases.find((x) => x.id === this.ui.activePhoneThreadId);
+        if (cur && this.settings.timers && !cur._pageReplied) {
+          this.ui.el.phoneTimerSecs.textContent = `${Math.max(0, Math.ceil(cur._remainingSec))}s`;
+        }
+      }
+    }
+
+    adjustScores(clinicalDelta, tensionDelta) {
+      this.clinicalScore = Math.max(0, Math.min(100, this.clinicalScore + clinicalDelta));
+      this.tensionScore = Math.max(0, Math.min(100, this.tensionScore + tensionDelta));
+    }
+
+    advanceClock(mins) {
+      this.clockMinutes += mins;
+      this.updateClockString();
+    }
+
+    updateClockString() {
+      const mTotal = this.clockMinutes % (24 * 60);
+      const hr24 = Math.floor(mTotal / 60);
+      const min = mTotal % 60;
+      const ampm = hr24 >= 12 ? 'PM' : 'AM';
+      const hr12 = hr24 % 12 === 0 ? 12 : hr24 % 12;
+      this.clockStr = `${hr12}:${min < 10 ? '0' : ''}${min} ${ampm}`;
+    }
+
+    addLog(patient, tag, text, good) {
+      this.logs.push({ time: this.clockStr, patient, tag, text, good });
+    }
+
+    refresh3DMonitors() {
+      this.room.updateMonitors({
+        cases: this.activeCases,
+        selectedCase: this.selectedCase,
+        clockStr: this.clockStr
+      });
+    }
+  }
+
+  window.addEventListener('DOMContentLoaded', () => {
+    window.game = new NightFloatGame();
+  });
+})();
