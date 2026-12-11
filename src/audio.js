@@ -168,6 +168,11 @@
       this.playTone(659.25, 0.16, 'sine', 0.08, 0.09);
     }
 
+    playAhaReveal() {
+      this.playTone(587.33, 0.11, 'sine', 0.06, 0);
+      this.playTone(880.0, 0.18, 'sine', 0.07, 0.09);
+    }
+
     playWarning() {
       this.playTone(240, 0.16, 'sawtooth', 0.07, 0);
       this.playTone(185, 0.24, 'sawtooth', 0.07, 0.17);

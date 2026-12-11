@@ -380,15 +380,16 @@
       }
 
       c.pagerThread.replies.forEach((r) => {
+        if (c._isAhaCase && !c._ahaReplyRevealed && r.outcome === 'good') return;
         const missingChart = r.requiresChart && !c._chartInspected;
         const missingBedside = r.requiresBedside && !c._bedsideExamined;
         const missingWorkup = r.requiresWorkupId && !(c._workupStates && c._workupStates[r.requiresWorkupId] && c._workupStates[r.requiresWorkupId].status === 'done');
         const locked = isTut && (missingChart || missingBedside || missingWorkup);
         const btn = document.createElement('button');
-        btn.className = 'phone-reply-option';
+        btn.className = `phone-reply-option ${r._justRevealedAha ? 'aha-revealed' : ''}`;
         btn.disabled = locked;
         btn.innerHTML = `
-          ${r.label}
+          ${r._justRevealedAha ? '<span class="aha-tag">💡 Recall</span>' : ''}${r.label}
           ${locked ? `<span class="reply-lock-note">🔒 ${r.lockText}</span>` : ''}
         `;
         btn.addEventListener('click', () => {
@@ -766,10 +767,11 @@
 
       const listEl = document.getElementById('order-options-list');
       c.orderPlan.options.forEach((opt) => {
+        if (c._isAhaCase && !c._ahaOrderRevealed && opt.quality === 'good') return;
         const lockedByBedside = isTut && opt.requiresBedside && !c._bedsideExamined;
         const lockedByWorkup = isTut && opt.requiresWorkupId && !(c._workupStates && c._workupStates[opt.requiresWorkupId] && c._workupStates[opt.requiresWorkupId].status === 'done');
         const btn = document.createElement('button');
-        btn.className = `order-choice ${this.selectedOrderId === opt.id ? 'selected' : ''}`;
+        btn.className = `order-choice ${this.selectedOrderId === opt.id ? 'selected' : ''} ${opt._justRevealedAha ? 'aha-revealed' : ''}`;
         btn.disabled = lockedByBedside || lockedByWorkup;
         let lockHtml = '';
         if (lockedByWorkup) {
@@ -782,7 +784,7 @@
         btn.innerHTML = `
           <div class="order-radio"></div>
           <div>
-            <div class="order-choice-title">${opt.title}</div>
+            <div class="order-choice-title">${opt._justRevealedAha ? '<span class="aha-tag">💡 Recall</span>' : ''}${opt.title}</div>
             ${isTut ? `<div class="order-choice-desc">${opt.desc}</div>` : ''}
             ${lockHtml}
           </div>

@@ -268,9 +268,44 @@
       this.ui.el.welcomeModal.classList.remove('hidden');
     }
 
+    shuffleArray(arr) {
+      if (!Array.isArray(arr) || arr.length < 2) return arr;
+      for (let i = arr.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [arr[i], arr[j]] = [arr[j], arr[i]];
+      }
+      return arr;
+    }
+
+    getAhaRevealDelaySec() {
+      const e = this.settings.energyEnabled ? this.energy : 100;
+      const fatigue = Math.max(0, Math.min(1, (100 - e) / 100));
+      return +(4.5 + fatigue * 9.5).toFixed(1);
+    }
+
     startShift() {
       const raw = JSON.parse(JSON.stringify(window.NIGHT_CASES));
       this.allPool = this.modeName === 'showcase' ? raw.filter((c) => c.showcase) : raw;
+
+      // Randomly distribute "Aha!" recall scenarios across non-tutorial cases
+      const nonTut = this.allPool.filter((c) => !c.isTutorial);
+      const shuffledNonTut = this.shuffleArray(nonTut.slice());
+      const ahaTargetCount = this.modeName === 'showcase'
+        ? Math.min(shuffledNonTut.length, 2)
+        : Math.min(shuffledNonTut.length, 4 + Math.floor(Math.random() * 2));
+      const ahaIds = new Set(shuffledNonTut.slice(0, ahaTargetCount).map((c) => c.id));
+
+      this.allPool.forEach((c) => {
+        c._isAhaCase = ahaIds.has(c.id);
+        c._ahaReplyRevealed = !c._isAhaCase;
+        c._ahaOrderRevealed = !c._isAhaCase;
+        c._ahaReplyWaitSec = 0;
+        c._ahaOrderWaitSec = 0;
+        if (c.pagerThread && c.pagerThread.replies) this.shuffleArray(c.pagerThread.replies);
+        if (c.orderPlan && c.orderPlan.options) this.shuffleArray(c.orderPlan.options);
+        if (c.orderPlan && c.orderPlan.indications) this.shuffleArray(c.orderPlan.indications);
+        if (c.knockData && c.knockData.choices) this.shuffleArray(c.knockData.choices);
+      });
       this.activeCases = [];
       this.nextSpawnIndex = 0;
       this.selectedCase = null;
@@ -748,6 +783,38 @@
       if (workupChanged && this.ui.isWorkstationOpen() && this.selectedCase) {
         if (this.ui.activeTab === 'orders') this.ui.renderOrdersTab();
         else if (this.ui.activeTab === 'chart') this.ui.renderChartTab();
+      }
+
+      // "Aha!" recall timer: waiting before deciding reveals the overlooked optimal choice (longer when tired)
+      const ahaDelay = this.getAhaRevealDelaySec();
+      if (this.ui.phoneRaised && this.ui.activePhoneThreadId) {
+        const cur = this.activeCases.find((x) => x.id === this.ui.activePhoneThreadId);
+        if (cur && cur._isAhaCase && !cur._pageReplied && !cur._ahaReplyRevealed) {
+          cur._ahaReplyWaitSec += 1;
+          if (cur._ahaReplyWaitSec >= ahaDelay) {
+            cur._ahaReplyRevealed = true;
+            cur.pagerThread.replies.forEach((r) => {
+              if (r.outcome === 'good') r._justRevealedAha = true;
+            });
+            window.NightAudio.playAhaReveal();
+            this.ui.openPhoneThread(cur.id);
+          }
+        }
+      }
+
+      if (this.ui.isWorkstationOpen() && this.ui.activeTab === 'orders' && this.selectedCase) {
+        const cur = this.selectedCase;
+        if (cur._isAhaCase && !cur._resolved && !cur._ahaOrderRevealed) {
+          cur._ahaOrderWaitSec += 1;
+          if (cur._ahaOrderWaitSec >= ahaDelay) {
+            cur._ahaOrderRevealed = true;
+            cur.orderPlan.options.forEach((o) => {
+              if (o.quality === 'good') o._justRevealedAha = true;
+            });
+            window.NightAudio.playAhaReveal();
+            this.ui.renderOrdersTab();
+          }
+        }
       }
 
       if (this.settings.timers) {

@@ -2013,3 +2013,35 @@ kbd {
   background: #d1fae5;
   color: #065f46;
 }
+
+
+/* Subtle "Aha!" recall reveal animation */
+@keyframes ahaFadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+    box-shadow: 0 0 0 2px rgba(245, 185, 66, 0.65);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+    box-shadow: none;
+  }
+}
+
+.aha-revealed {
+  animation: ahaFadeIn 0.45s ease-out;
+  border-color: #d97706 !important;
+}
+
+.aha-tag {
+  display: inline-block;
+  font-size: 10px;
+  font-weight: 800;
+  color: #92400e;
+  background: #fef3c7;
+  border: 1px solid #f59e0b;
+  padding: 1px 6px;
+  border-radius: 999px;
+  margin-right: 5px;
+}
