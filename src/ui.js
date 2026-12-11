@@ -381,7 +381,8 @@
       c.pagerThread.replies.forEach((r) => {
         const missingChart = r.requiresChart && !c._chartInspected;
         const missingBedside = r.requiresBedside && !c._bedsideExamined;
-        const locked = missingChart || missingBedside;
+        const missingWorkup = r.requiresWorkupId && !(c._workupStates && c._workupStates[r.requiresWorkupId] && c._workupStates[r.requiresWorkupId].status === 'done');
+        const locked = missingChart || missingBedside || missingWorkup;
         const btn = document.createElement('button');
         btn.className = 'phone-reply-option';
         btn.disabled = locked;
@@ -594,17 +595,35 @@
         ${
           c.chart.ecg
             ? `<div class="epic-card full-span">
-                 <div class="epic-card-head purple"><span>Telemetry / 12-Lead ECG</span><span>Reviewed</span></div>
+                 <div class="epic-card-head purple">
+                   <span>${c.chart.ecg.confirmed12Lead === false ? 'Single-Lead Telemetry (Screening Only)' : 'Formal 12-Lead EKG'}</span>
+                   <span>${c.chart.ecg.confirmed12Lead === false ? '12-Lead Not Ordered' : 'Resulted ✓'}</span>
+                 </div>
                  <div class="epic-card-body">
-                   <div class="ecg-canvas-box"><canvas id="ecg-strip-canvas" width="760" height="115"></canvas></div>
-                   <p style="margin-top:6px; font-weight:700;">${c.chart.ecg.caption}</p>
+                   ${
+                     c.chart.ecg.confirmed12Lead === false
+                       ? `<p style="font-weight:700; color:#92400e; background:#fef3c7; padding:8px; border-radius:4px; margin-bottom:6px;">${c.chart.ecg.teleCaption}</p>
+                          <p style="font-size:12px; color:#476880;">Go to Tab 3 (Orders) to order a <strong>STAT 12-Lead EKG</strong> if you need to diagnose arrhythmias, QTc, or ischemic/electrolyte changes.</p>`
+                       : `<div class="ecg-canvas-box"><canvas id="ecg-strip-canvas" width="760" height="115"></canvas></div>
+                          <p style="margin-top:6px; font-weight:700;">${c.chart.ecg.caption}</p>`
+                   }
+                 </div>
+               </div>`
+            : ''
+        }
+        ${
+          c._workupResults && c._workupResults.length > 0
+            ? `<div class="epic-card full-span">
+                 <div class="epic-card-head green"><span>Completed Diagnostic Workup</span><span>${c._workupResults.length} Result(s)</span></div>
+                 <div class="epic-card-body">
+                   ${c._workupResults.map((res) => `<p style="margin-bottom:5px; font-weight:700; color:#0e5a40;">✓ ${res}</p>`).join('')}
                  </div>
                </div>`
             : ''
         }
       `;
 
-      if (c.chart.ecg) {
+      if (c.chart.ecg && c.chart.ecg.confirmed12Lead !== false) {
         this.drawECGStrip(c.chart.ecg.mode);
       }
     }
@@ -688,13 +707,15 @@
 
       const selectedOpt = c.orderPlan.options.find((o) => o.id === this.selectedOrderId) || null;
       const needsInd = selectedOpt && selectedOpt.needsIndication && c.orderPlan.indications.length > 0;
+      const workups = c.orderPlan.workupOrders || [];
 
       this.el.ordersContainer.innerHTML = `
         <div class="order-request-banner">
           <div class="label">Incoming Request (${c.sender})</div>
           <div>${c.pagerThread.initialMessages[0].text}</div>
         </div>
-        <div style="font-size:15px; font-weight:800; color:#133b56;">${c.orderPlan.prompt}</div>
+        ${workups.length > 0 ? `<div class="workup-section" id="workup-section"><div style="font-size:13.5px; font-weight:800; color:#155680; margin-bottom:6px;">Step 1 · Sequential Diagnostic Workup (Notifies when resulted)</div><div class="workup-list" id="workup-list"></div></div>` : ''}
+        <div style="font-size:15px; font-weight:800; color:#133b56;">${workups.length > 0 ? 'Step 2 · ' : ''}${c.orderPlan.prompt}</div>
         <div class="order-options-list" id="order-options-list"></div>
         ${needsInd ? `<div class="indication-box" id="indication-box"><label>Enter / Select Clinical Indication for Order:</label><div class="indication-chips" id="indication-chips"></div></div>` : ''}
         <div style="display:flex; justify-content:space-between; align-items:center; margin-top:6px;">
@@ -705,18 +726,52 @@
         </div>
       `;
 
+      if (workups.length > 0) {
+        const wuList = document.getElementById('workup-list');
+        workups.forEach((wu) => {
+          const st = (c._workupStates && c._workupStates[wu.id]) || { status: 'idle', remaining: wu.durationSec };
+          const btn = document.createElement('button');
+          btn.className = `workup-btn ${st.status}`;
+          btn.disabled = st.status !== 'idle';
+          let statusLabel = `Place Order (~${wu.durationSec}s)`;
+          if (st.status === 'pending') statusLabel = `⏳ Running (${Math.ceil(st.remaining)}s)...`;
+          if (st.status === 'done') statusLabel = `✓ Resulted: ${wu.resultText}`;
+          btn.innerHTML = `
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+              <strong>${wu.title}</strong>
+              <span class="wu-status-tag ${st.status}">${statusLabel}</span>
+            </div>
+            <div style="font-size:11.5px; color:#456277; margin-top:3px;">${wu.desc}</div>
+          `;
+          btn.addEventListener('click', () => {
+            this.game.orderWorkup(c, wu);
+            this.renderOrdersTab();
+          });
+          wuList.appendChild(btn);
+        });
+      }
+
       const listEl = document.getElementById('order-options-list');
       c.orderPlan.options.forEach((opt) => {
         const lockedByBedside = opt.requiresBedside && !c._bedsideExamined;
+        const lockedByWorkup = opt.requiresWorkupId && !(c._workupStates && c._workupStates[opt.requiresWorkupId] && c._workupStates[opt.requiresWorkupId].status === 'done');
         const btn = document.createElement('button');
         btn.className = `order-choice ${this.selectedOrderId === opt.id ? 'selected' : ''}`;
-        btn.disabled = lockedByBedside;
+        btn.disabled = lockedByBedside || lockedByWorkup;
+        let lockHtml = '';
+        if (lockedByWorkup) {
+          const wuObj = workups.find((w) => w.id === opt.requiresWorkupId);
+          lockHtml += `<div style="font-size:11.5px; color:#155680; font-weight:700; margin-top:4px;">🔒 Order &amp; await ${wuObj ? wuObj.title : 'diagnostic workup'} result in Step 1 first.</div>`;
+        }
+        if (lockedByBedside) {
+          lockHtml += `<div style="font-size:11.5px; color:#b45309; font-weight:700; margin-top:4px;">🔒 Leave call room through the door [E] and examine ${c.patient.split(' ')[0]} at bedside first.</div>`;
+        }
         btn.innerHTML = `
           <div class="order-radio"></div>
           <div>
             <div class="order-choice-title">${opt.title}</div>
             <div class="order-choice-desc">${opt.desc}</div>
-            ${lockedByBedside ? `<div style="font-size:11.5px; color:#b45309; font-weight:700; margin-top:4px;">🔒 Leave call room through the door [E] and examine ${c.patient.split(' ')[0]} at bedside first.</div>` : ''}
+            ${lockHtml}
           </div>
         `;
         btn.addEventListener('click', () => {

@@ -45,7 +45,9 @@
         ],
         ecg: {
           mode: 'lv_strain',
-          caption: 'Telemetry & 12-lead (9:15 PM): Sinus rhythm 72 bpm, LVH voltage, unchanged from prior. No acute ST elevation or dynamic T-wave inversion.'
+          confirmed12Lead: false,
+          teleCaption: 'Single-lead Telemetry: Regular rhythm ~72 bpm. (Cannot evaluate ST segments, ischemia, or QTc on tele — order a formal 12-lead EKG.)',
+          caption: 'Formal 12-Lead EKG: Sinus rhythm 72 bpm, LVH voltage with chronic strain, unchanged from 2024. No acute ST elevation or dynamic T-wave inversion; QTc 430 ms.'
         },
         meds: [
           'Lisinopril 10 mg PO daily (held today for presyncope)',
@@ -75,9 +77,10 @@
           {
             id: 'reply_hold_pushback',
             requiresChart: true,
+            requiresWorkupId: 'wu_ekg_412b',
             requiresBedside: false,
-            lockText: 'Open Epoch Summary (labs, ECG & sign-out) first',
-            label: 'Push back respectfully: "Checked 412B—pain-free, unchanged LVH ECG, baseline Cr 1.9, and 3-hr trop is due in 25 min. Let’s wait for the delta before calling Cards."',
+            lockText: 'Inspect Epoch Summary & complete STAT 12-Lead EKG order first',
+            label: 'Push back respectfully: "Checked 412B—pain-free, formal 12-lead EKG shows unchanged LVH, baseline Cr 1.9, and 3-hr trop is due in 25 min. Let’s wait for the delta before calling Cards."',
             outcome: 'good',
             clinicalDelta: 2,
             tensionDelta: -2,
@@ -111,17 +114,31 @@
       },
       orderPlan: {
         prompt: 'What will you place in Epoch Orders for Harold Mercer (412B)?',
+        workupOrders: [
+          {
+            id: 'wu_ekg_412b',
+            title: 'STAT 12-Lead EKG',
+            desc: 'Cannot assess ischemia or arrhythmias on telemetry alone; compare against 2024 baseline.',
+            durationSec: 5,
+            clockMins: 8,
+            quality: 'good',
+            unlocksEcg: true,
+            notification: '📋 RESULT READY (412B): STAT 12-Lead EKG — unchanged LVH strain, no acute ischemia.',
+            resultText: '12-Lead EKG: Sinus rhythm 72 bpm, chronic LVH strain unchanged from prior; QTc 430 ms.'
+          }
+        ],
         options: [
           {
             id: 'ord_wait_reassess',
             title: 'Hold Cardiology Consult · Follow 3-hr Troponin & Monitor Telemetry',
-            desc: 'Allow 11:45 PM troponin to result, repeat ECG only if chest pain develops.',
+            desc: 'Allow 11:45 PM troponin to result after confirming unchanged 12-lead EKG.',
             quality: 'good',
             clinicalDelta: 4,
             tensionDelta: -2,
             needsIndication: false,
             requiresBedside: false,
-            feedback: 'Attending Note: Textbook PGY-1 judgment. Mild troponin elevation without a delta in CKD3b is commonly clearance/demand-related; wait for the trend.'
+            requiresWorkupId: 'wu_ekg_412b',
+            feedback: 'Attending Note: Textbook PGY-1 judgment. You verified a formal 12-lead EKG instead of relying on telemetry, and waited for the 3-hr delta in CKD3b.'
           },
           {
             id: 'ord_cards_now',
@@ -358,7 +375,9 @@
         ],
         ecg: {
           mode: 'prolonged_qt',
-          caption: 'Admission ECG: Sinus rhythm, QTc = 498 ms (prolonged!). Caution with QT-prolonging antipsychotics.'
+          confirmed12Lead: false,
+          teleCaption: 'Single-lead Telemetry: Tachycardic ~108 bpm. (Cannot measure QTc or exclude arrhythmia on tele — order a formal 12-lead EKG.)',
+          caption: 'Formal 12-Lead EKG: Sinus tachycardia 108 bpm, QTc = 498 ms (PROLONGED!). High torsades risk with Haldol.'
         },
         meds: [
           'Cefepime 1 g IV q8h',
@@ -388,8 +407,9 @@
             id: 'reply_eval_causes',
             requiresChart: true,
             requiresBedside: true,
-            lockText: 'Inspect Epoch Summary AND examine patient at bedside (leave room [E]) first',
-            label: 'Decline sedatives after bedside eval: "Evaluated 415A—NC was off (SpO2 88%), bladder 780 mL, and QTc 498 ms. Holding Haldol/Ativan; keep on 2L NC & straight-cath now."',
+            requiresWorkupId: 'wu_ekg_415a',
+            lockText: 'Complete STAT 12-Lead EKG + Bedside Exam (leave room [E]) first',
+            label: 'Decline sedatives after bedside eval: "Evaluated 415A—NC was off (SpO2 88%), bladder 780 mL, and 12-lead EKG shows QTc 498 ms. Holding Haldol/Ativan; keep on 2L NC & straight-cath now."',
             outcome: 'good',
             clinicalDelta: 5,
             tensionDelta: -3,
@@ -411,17 +431,31 @@
       },
       orderPlan: {
         prompt: 'Select immediate Epoch Orders for Arthur Pendelton (415A):',
+        workupOrders: [
+          {
+            id: 'wu_ekg_415a',
+            title: 'STAT 12-Lead EKG',
+            desc: 'Measure true QTc & rule out tachyarrhythmia before considering any antipsychotic.',
+            durationSec: 5,
+            clockMins: 8,
+            quality: 'good',
+            unlocksEcg: true,
+            notification: '📋 RESULT READY (415A): STAT 12-Lead EKG shows QTc 498 ms (prolonged) — Haldol contraindicated!',
+            resultText: '12-Lead EKG: Sinus tach 108 bpm, QTc 498 ms.'
+          }
+        ],
         options: [
           {
             id: 'ord_o2_bladder',
             title: 'Supplemental O2 (titrate SpO2 ≥ 92%) + Straight Cath (780 mL retention) · NO Sedatives',
-            desc: 'Requires bedside exam confirming hypoxia/bladder distension.',
+            desc: 'Requires bedside exam & STAT 12-lead EKG confirming QTc prolongation.',
             quality: 'good',
             clinicalDelta: 5,
             tensionDelta: -2,
             needsIndication: false,
             requiresBedside: true,
-            feedback: 'Attending Note: Textbook delirium management. Leaving the room to inspect the patient caught dislodged oxygen and a 780 mL bladder.'
+            requiresWorkupId: 'wu_ekg_415a',
+            feedback: 'Attending Note: Textbook delirium workup. Leaving the room caught hypoxia & retention, and the formal 12-lead EKG confirmed QTc 498 ms.'
           },
           {
             id: 'ord_ativan',
@@ -495,7 +529,9 @@
         ],
         ecg: {
           mode: 'sinus_tach',
-          caption: 'Telemetry: Sinus tachycardia at 118 bpm, no ischemic ST changes.'
+          confirmed12Lead: false,
+          teleCaption: 'Single-lead Telemetry: Narrow-complex tachycardia ~118 bpm. (Order formal 12-lead EKG to exclude SVT/AFib RVR or ischemia.)',
+          caption: 'Formal 12-Lead EKG: Sinus tachycardia at 118 bpm (clear P waves), no arrhythmia or ischemic ST changes.'
         },
         meds: [
           'Ceftriaxone 1 g IV daily + Azithromycin 500 mg IV',
@@ -547,6 +583,30 @@
       },
       orderPlan: {
         prompt: 'Execute immediate Epoch Orders for Elena Morales (403A):',
+        workupOrders: [
+          {
+            id: 'wu_ekg_403a',
+            title: 'STAT 12-Lead EKG',
+            desc: 'Confirm sinus tachycardia vs. arrhythmia (AFib RVR / SVT) causing hypotension.',
+            durationSec: 5,
+            clockMins: 6,
+            quality: 'good',
+            unlocksEcg: true,
+            notification: '📋 RESULT READY (403A): STAT 12-Lead EKG — Sinus tachycardia 118 bpm, no AFib/SVT or STEMI.',
+            resultText: '12-Lead EKG: Sinus tachycardia 118 bpm, no acute ischemia.'
+          },
+          {
+            id: 'wu_lactate_403a',
+            title: 'STAT Serum Lactate + Blood Cultures x2',
+            desc: 'Quantify sepsis hypoperfusion & draw cultures before broadening antibiotics.',
+            durationSec: 6,
+            clockMins: 10,
+            quality: 'good',
+            unlocksEcg: false,
+            notification: '🚨 LAB RESULT (403A): STAT Lactate = 3.8 mmol/L ! (Sepsis hypoperfusion)',
+            resultText: 'STAT Lactate 3.8 mmol/L (HIGH); blood cultures x2 incubating.'
+          }
+        ],
         options: [
           {
             id: 'ord_sepsis_full',
@@ -620,7 +680,9 @@
         ],
         ecg: {
           mode: 'hyperkalemia',
-          caption: 'STAT 12-lead ECG (12:31 AM): Sinus bradycardia 54 bpm, tall peaked T waves, widened QRS (124 ms)!'
+          confirmed12Lead: false,
+          teleCaption: 'Single-lead Telemetry Alarm: Sinus bradycardia 54 bpm with suspicious T-wave alarm. (Cannot confirm hyperkalemic QRS/T changes on tele alone — order STAT 12-lead EKG!)',
+          caption: 'Formal 12-Lead EKG: Sinus bradycardia 54 bpm, tall peaked T waves in V2–V4, widened QRS (124 ms)!'
         },
         meds: [
           'Vancomycin 1 g IV (renally dosed)',
@@ -648,9 +710,10 @@
           {
             id: 'reply_hyperk_emergent',
             requiresChart: true,
+            requiresWorkupId: 'wu_ekg_419b',
             requiresBedside: false,
-            lockText: 'Inspect Epoch Summary (ECG & Labs) first!',
-            label: 'Push back & treat emergency NOW: "Cannot wait until morning—ECG shows peaked T waves & wide QRS! Give Calcium Gluconate 1–2 g IV STAT, Insulin 5U IV + D50, Albuterol neb; paging Nephro for emergent HD."',
+            lockText: 'Order & review STAT 12-Lead EKG in Epoch first!',
+            label: 'Push back & treat emergency NOW: "Cannot wait until morning—12-lead EKG shows peaked T waves & wide QRS! Give Calcium Gluconate 1–2 g IV STAT, Insulin 5U IV + D50, Albuterol neb; paging Nephro for emergent HD."',
             outcome: 'good',
             clinicalDelta: 6,
             tensionDelta: -2,
@@ -672,17 +735,31 @@
       },
       orderPlan: {
         prompt: 'Select emergent Epoch Orders for Marcus Vance (419B):',
+        workupOrders: [
+          {
+            id: 'wu_ekg_419b',
+            title: 'STAT 12-Lead EKG',
+            desc: 'Confirm precordial peaked T waves & QRS widening before/while mobilizing treatment.',
+            durationSec: 5,
+            clockMins: 5,
+            quality: 'good',
+            unlocksEcg: true,
+            notification: '🚨 RESULT READY (419B): STAT 12-Lead EKG — Peaked T waves & widened QRS (124 ms)!',
+            resultText: '12-Lead EKG: Peaked T waves V2–V4, QRS 124 ms, HR 54.'
+          }
+        ],
         options: [
           {
             id: 'ord_hyperk_bundle',
             title: 'Calcium Gluconate 1–2 g IV STAT + Regular Insulin 5U IV (renal dose) + D50W + Albuterol Neb + Page Nephrology for HD',
-            desc: 'Stabilize myocardium immediately, shift K+, arrange emergent dialysis.',
+            desc: 'Stabilize myocardium immediately after 12-lead EKG confirms conduction toxicity.',
             quality: 'good',
             clinicalDelta: 6,
             tensionDelta: -2,
             needsIndication: false,
             requiresBedside: false,
-            feedback: 'Attending Note: Spot-on! Renal insulin dosing (5U in ESRD) + immediate IV Calcium for ECG changes.'
+            requiresWorkupId: 'wu_ekg_419b',
+            feedback: 'Attending Note: Spot-on! You obtained a formal 12-lead EKG to verify conduction changes, then gave IV Calcium + renal-dose insulin (5U) + HD.'
           },
           {
             id: 'ord_lokelma_only',
@@ -1128,7 +1205,9 @@
         ],
         ecg: {
           mode: 'sinus_tach',
-          caption: 'Telemetry: New sinus tachycardia 114 bpm.'
+          confirmed12Lead: false,
+          teleCaption: 'Single-lead Telemetry: Tachycardic 114 bpm. (Order formal 12-lead EKG to exclude arrhythmia or acute ischemia.)',
+          caption: 'Formal 12-Lead EKG: Sinus tachycardia 114 bpm, mild S1Q3T3 pattern, no STEMI/AFib.'
         },
         meds: [
           'Enoxaparin 40 mg SubQ daily (HELD x2 days)',
@@ -1179,6 +1258,19 @@
       },
       orderPlan: {
         prompt: 'Choose Epoch Orders & Indication for Claire Jenkins (409A):',
+        workupOrders: [
+          {
+            id: 'wu_ekg_409a',
+            title: 'STAT 12-Lead EKG',
+            desc: 'Rule out SVT/AFib/ACS in acute post-op tachycardia & pleuritic chest pain.',
+            durationSec: 5,
+            clockMins: 6,
+            quality: 'good',
+            unlocksEcg: true,
+            notification: '📋 RESULT READY (409A): STAT 12-Lead EKG — Sinus tach 114 bpm, no STEMI/AFib.',
+            resultText: '12-Lead EKG: Sinus tachycardia 114 bpm, mild RV strain, no STEMI.'
+          }
+        ],
         options: [
           {
             id: 'ord_cta_pe',
@@ -1306,17 +1398,31 @@
       },
       orderPlan: {
         prompt: 'Select Epoch Orders for Robert Miller (417A):',
+        workupOrders: [
+          {
+            id: 'wu_bmp_417a',
+            title: 'STAT Contralateral-Arm Repeat BMP',
+            desc: 'Verify whether 4 AM K+ 2.3 (with Na 119 / Glu 485) is a D5 IV-arm dilution artifact.',
+            durationSec: 6,
+            clockMins: 12,
+            quality: 'good',
+            unlocksEcg: false,
+            notification: '📋 LAB RESULT (417A): Opposite-arm BMP -> K+ 4.0, Na 138, Ca 9.1, Glucose 104!',
+            resultText: 'STAT Contralateral BMP: K+ 4.0 mEq/L, Na 138 mEq/L, Ca 9.1 mg/dL, Glucose 104 mg/dL (confirms IV dilution!).'
+          }
+        ],
         options: [
           {
             id: 'ord_redraw_opposite',
-            title: 'Hold KCl · Order STAT Repeat BMP from Contralateral Arm',
-            desc: 'Treat the patient, not a D5 IV-dilution artifact.',
+            title: 'Hold KCl · Confirm Artifact Resolved & Continue Routine Care',
+            desc: 'Requires STAT contralateral BMP result before closing out.',
             quality: 'good',
             clinicalDelta: 6,
             tensionDelta: -2,
             needsIndication: false,
             requiresBedside: false,
-            feedback: 'Attending Note: Textbook critical-thinking catch! Simultaneous drops in Na/K/Ca/Hgb + glucose spike = IV contamination.'
+            requiresWorkupId: 'wu_bmp_417a',
+            feedback: 'Attending Note: Textbook critical-thinking catch! Ordering the contralateral BMP first proved it was IV contamination and spared the patient 40 mEq IV KCl.'
           },
           {
             id: 'ord_40_kcl',

@@ -1950,3 +1950,66 @@ kbd {
     gap: 4px;
   }
 }
+
+
+/* Sequential Diagnostic Workup Orders */
+.workup-section {
+  flex-shrink: 0;
+  background: #e6f2fa;
+  border: 1px solid #9dc6e0;
+  border-radius: 6px;
+  padding: 12px 14px;
+}
+
+.workup-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.workup-btn {
+  flex-shrink: 0;
+  background: #ffffff;
+  border: 1px solid #7ab5d8;
+  border-radius: 6px;
+  padding: 10px 12px;
+  text-align: left;
+  color: #133b56;
+  cursor: pointer;
+}
+
+.workup-btn:hover:not(:disabled) {
+  background: #eef7fd;
+  border-color: #1f7bb5;
+}
+
+.workup-btn.pending {
+  background: #fffbeb;
+  border-color: #f59e0b;
+  cursor: wait;
+}
+
+.workup-btn.done {
+  background: #dff4ec;
+  border-color: #34d399;
+  cursor: default;
+}
+
+.wu-status-tag {
+  font-size: 11px;
+  font-weight: 800;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #dbeafe;
+  color: #1e40af;
+}
+
+.wu-status-tag.pending {
+  background: #fef3c7;
+  color: #92400e;
+}
+
+.wu-status-tag.done {
+  background: #d1fae5;
+  color: #065f46;
+}

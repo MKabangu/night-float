@@ -439,6 +439,8 @@
       c._bedsideExamined = false;
       c._clarified = false;
       c._nagCount = 0;
+      c._workupStates = {};
+      c._workupResults = [];
       c._remainingSec = c.timerSeconds;
       c._messages = c.pagerThread.initialMessages.slice();
 
@@ -540,6 +542,19 @@
       this.addLog(c.patient, 'Haikoo Reply', replyOpt.logNote, replyOpt.outcome === 'good');
       this.ui.updateHUD();
       this.checkShiftCompletion();
+    }
+
+    orderWorkup(c, wu) {
+      if (!c._workupStates) c._workupStates = {};
+      if (c._workupStates[wu.id] && c._workupStates[wu.id].status !== 'idle') return;
+      window.NightAudio.playClick();
+      c._workupStates[wu.id] = {
+        status: 'pending',
+        remaining: wu.durationSec,
+        def: wu
+      };
+      this.ui.toast(`Ordered ${wu.title} for ${c.patient} — notifying when resulted...`);
+      this.addLog(c.patient, 'Diagnostic Order', `Placed ${wu.title} (pending result).`, true);
     }
 
     commitOrderPlan(c, orderOpt, indicationId) {
@@ -646,6 +661,41 @@
       if (this.tickCounter % 42 === 0 && this.nextSpawnIndex < this.allPool.length) {
         const unresolved = this.activeCases.filter((c) => !c._resolved).length;
         if (unresolved < 3) this.spawnNextCase();
+      }
+
+      // Process sequential diagnostic workup orders & notify on completion
+      let workupChanged = false;
+      this.activeCases.forEach((c) => {
+        if (!c._workupStates) return;
+        Object.keys(c._workupStates).forEach((id) => {
+          const st = c._workupStates[id];
+          if (st.status === 'pending') {
+            st.remaining -= 1;
+            workupChanged = true;
+            if (st.remaining <= 0) {
+              st.status = 'done';
+              const wu = st.def;
+              this.advanceClock(wu.clockMins || 8);
+              if (wu.unlocksEcg && c.chart.ecg) {
+                c.chart.ecg.confirmed12Lead = true;
+              }
+              if (!c._workupResults) c._workupResults = [];
+              c._workupResults.push(wu.resultText);
+              c.chart.notes.push(`${this.clockStr} ${wu.resultText}`);
+              window.NightAudio.playSignSuccess();
+              this.ui.toast(wu.notification);
+              this.addLog(c.patient, 'Result Ready', wu.resultText, true);
+              if (this.ui.phoneRaised && this.ui.activePhoneThreadId === c.id) {
+                this.ui.openPhoneThread(c.id);
+              }
+            }
+          }
+        });
+      });
+
+      if (workupChanged && this.ui.isWorkstationOpen() && this.selectedCase) {
+        if (this.ui.activeTab === 'orders') this.ui.renderOrdersTab();
+        else if (this.ui.activeTab === 'chart') this.ui.renderChartTab();
       }
 
       if (this.settings.timers) {
