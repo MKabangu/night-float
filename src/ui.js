@@ -46,8 +46,10 @@
         pillKnock: document.getElementById('pill-knock'),
         pillBedsideDoor: document.getElementById('pill-bedside-door'),
         pillEnergyDrink: document.getElementById('pill-energy-drink'),
+        pillRestBed: document.getElementById('pill-rest-bed'),
         pillPages: document.getElementById('pill-pages'),
         pillPagesCount: document.getElementById('pill-pages-count'),
+        pillOpenEpoch: document.getElementById('pill-open-epoch'),
         pillSitDesk: document.getElementById('pill-sit-desk'),
         pillLeaveSeat: document.getElementById('pill-leave-seat'),
 
@@ -199,11 +201,13 @@
 
       // Action pills
       this.el.pillSitDesk.classList.toggle('hidden', g.room.mode === 'seated');
+      this.el.pillOpenEpoch.classList.toggle('hidden', g.room.mode !== 'seated' || !g.hasSatOnce);
       this.el.pillLeaveSeat.classList.toggle('hidden', g.room.mode !== 'seated');
       this.el.pillKnock.classList.toggle('hidden', !g.pendingKnock);
       this.el.knockBanner.classList.toggle('hidden', !g.pendingKnock);
       this.el.pillBedsideDoor.classList.toggle('hidden', !g.hasSatOnce || Boolean(g.pendingKnock));
-      this.el.pillEnergyDrink.classList.toggle('hidden', !energyOn || !g.hasSatOnce || g.energy > 80);
+      this.el.pillEnergyDrink.classList.toggle('hidden', !energyOn || !g.hasSatOnce || g.energy > 85);
+      this.el.pillRestBed.classList.toggle('hidden', !energyOn || !g.hasSatOnce || g.energy > 75);
 
       if (unreadPages > 0) {
         this.el.pillPages.classList.remove('hidden');

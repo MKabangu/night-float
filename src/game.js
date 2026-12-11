@@ -113,6 +113,11 @@
       document.getElementById('pill-knock').addEventListener('click', () => this.answerKnock());
       document.getElementById('pill-bedside-door').addEventListener('click', () => this.leaveRoomForBedside());
       document.getElementById('pill-energy-drink').addEventListener('click', () => this.drinkEnergyDrink());
+      document.getElementById('pill-rest-bed').addEventListener('click', () => this.restInBed());
+      document.getElementById('pill-open-epoch').addEventListener('click', () => {
+        window.NightAudio.playClick();
+        this.ui.openWorkstation(this.selectedCase ? 'chart' : 'worklist');
+      });
       document.getElementById('pill-sit-desk').addEventListener('click', () => this.sitDown());
       document.getElementById('pill-leave-seat').addEventListener('click', () => this.standUp());
       document.getElementById('pill-urgent-case').addEventListener('click', () => this.jumpToUrgentCase());

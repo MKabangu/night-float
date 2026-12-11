@@ -39,6 +39,11 @@
       this.animate();
     }
 
+    getAdaptiveFov() {
+      const aspect = window.innerWidth / Math.max(1, window.innerHeight);
+      return aspect < 1 ? 82 : 60;
+    }
+
     initThree() {
       const THREE = window.THREE;
       this.scene = new THREE.Scene();
@@ -46,7 +51,7 @@
       this.scene.fog = new THREE.Fog(0x0b1416, 4.5, 11);
 
       this.camera = new THREE.PerspectiveCamera(
-        60,
+        this.getAdaptiveFov(),
         window.innerWidth / window.innerHeight,
         0.05,
         30
@@ -474,17 +479,67 @@
         }
       });
 
-      this.container.addEventListener('click', () => {
-        if (this.activeHover && this.onInteract) {
-          this.onInteract(this.activeHover.interactId);
-        } else if (!this.useThree && this.onInteract) {
-          this.onInteract('monitor_0');
+      // Touch look-around + tap-to-interact support for iPhone / mobile
+      this.touchStartPos = { x: 0, y: 0 };
+      this.touchMoved = false;
+
+      this.container.addEventListener('touchstart', (e) => {
+        if (e.touches.length === 1) {
+          this.isDragging = true;
+          this.touchMoved = false;
+          this.touchStartPos = { x: e.touches[0].clientX, y: e.touches[0].clientY };
+          this.lastMouse = { x: e.touches[0].clientX, y: e.touches[0].clientY };
         }
+      }, { passive: true });
+      window.addEventListener('touchend', (e) => {
+        if (this.isDragging && !this.touchMoved && e.changedTouches && e.changedTouches.length === 1) {
+          const t = e.changedTouches[0];
+          this.handleTapAt(t.clientX, t.clientY);
+        }
+        this.isDragging = false;
       });
+      this.container.addEventListener('touchmove', (e) => {
+        if (this.isDragging && e.touches.length === 1) {
+          const t = e.touches[0];
+          const totalDist = Math.hypot(t.clientX - this.touchStartPos.x, t.clientY - this.touchStartPos.y);
+          if (totalDist > 8) this.touchMoved = true;
+          if (this.mode === 'standing') {
+            const dx = t.clientX - this.lastMouse.x;
+            const dy = t.clientY - this.lastMouse.y;
+            this.yaw -= dx * 0.005;
+            this.pitch = Math.max(-0.7, Math.min(0.7, this.pitch - dy * 0.005));
+          }
+          this.lastMouse = { x: t.clientX, y: t.clientY };
+        }
+      }, { passive: true });
+
+      this.container.addEventListener('click', (e) => {
+        this.handleTapAt(e.clientX, e.clientY);
+      });
+    }
+
+    handleTapAt(clientX, clientY) {
+      if (!this.onInteract) return;
+      if (this.useThree && this.raycaster) {
+        const nx = (clientX / window.innerWidth) * 2 - 1;
+        const ny = -(clientY / window.innerHeight) * 2 + 1;
+        this.raycaster.setFromCamera(new window.THREE.Vector2(nx, ny), this.camera);
+        const directHits = this.raycaster.intersectObjects(this.interactables, false);
+        if (directHits.length > 0 && directHits[0].distance < 5.2) {
+          this.onInteract(directHits[0].object.userData.interactId);
+          return;
+        }
+        if (this.activeHover) {
+          this.onInteract(this.activeHover.interactId);
+        }
+      } else {
+        this.onInteract('monitor_0');
+      }
     }
 
     resize() {
       if (this.useThree && this.renderer) {
+        this.camera.fov = this.getAdaptiveFov();
         this.camera.aspect = window.innerWidth / window.innerHeight;
         this.camera.updateProjectionMatrix();
         this.renderer.setSize(window.innerWidth, window.innerHeight);

@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>PGY-1 Night Float — On-Call Simulator</title>
   <link rel="stylesheet" href="styles/main.css" />
   <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js" defer></script>
@@ -201,8 +201,14 @@
         <button class="action-pill cyan hidden" id="pill-energy-drink">
           <span>Drink Energy Drink (0 min)</span> <kbd>R</kbd>
         </button>
+        <button class="action-pill hidden" id="pill-rest-bed">
+          <span>Rest in Bed (25m)</span>
+        </button>
         <button class="action-pill teal hidden" id="pill-pages">
           <span id="pill-pages-count">1 new page</span> <kbd>F</kbd>
+        </button>
+        <button class="action-pill teal hidden" id="pill-open-epoch">
+          <span>Open Epoch EHR</span> <kbd>Space</kbd>
         </button>
         <button class="action-pill teal hidden" id="pill-sit-desk">
           <span>Sit at desk</span> <kbd>C</kbd>
