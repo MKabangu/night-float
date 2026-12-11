@@ -330,10 +330,11 @@
       const first = parts[0] || '';
       const last = (parts[1] || '').replace(/[()]/g, '');
       const demo = parts[2] || '';
+      const isTut = Boolean(c.isTutorial);
       this.el.haikuPtInitials.textContent = `${first[0] || ''}${last[0] || ''}`.toUpperCase();
       this.el.haikuPtName.textContent = `${last}, ${first}`;
       this.el.haikuPtMrn.textContent = c.chart.mrn;
-      this.el.haikuPtProb.textContent = c.issueShort + ' · Tap to open Epoch';
+      this.el.haikuPtProb.textContent = isTut ? `${c.issueShort} · Tap to open Epoch` : c.issueShort;
       this.el.haikuPtDemo.textContent = demo.replace(/[()]/g, '');
       this.el.haikuPtRoom.textContent = c.room.split('·')[0].trim();
       this.el.haikuPtTag.textContent = c.priority;
@@ -382,7 +383,7 @@
         const missingChart = r.requiresChart && !c._chartInspected;
         const missingBedside = r.requiresBedside && !c._bedsideExamined;
         const missingWorkup = r.requiresWorkupId && !(c._workupStates && c._workupStates[r.requiresWorkupId] && c._workupStates[r.requiresWorkupId].status === 'done');
-        const locked = missingChart || missingBedside || missingWorkup;
+        const locked = isTut && (missingChart || missingBedside || missingWorkup);
         const btn = document.createElement('button');
         btn.className = 'phone-reply-option';
         btn.disabled = locked;
@@ -456,16 +457,17 @@
         <div class="sb-fact"><span class="k">Allergies:</span> <span class="v" style="color:${allergyColor}">${c.chart.allergies}</span></div>
       `;
 
+      const isTut = Boolean(c.isTutorial);
       if (c._bedsideExamined) {
         this.el.sbBedsideStatus.style.color = '#047857';
         this.el.sbBedsideStatus.style.background = '#dff4ec';
         this.el.sbBedsideStatus.textContent = '✓ Examined at bedside';
       } else {
-        this.el.sbBedsideStatus.style.color = c.needsBedsideFirst ? '#b45309' : '#3c5d75';
+        this.el.sbBedsideStatus.style.color = isTut && c.needsBedsideFirst ? '#b45309' : '#3c5d75';
         this.el.sbBedsideStatus.style.background = '#ffffff';
-        this.el.sbBedsideStatus.textContent = c.needsBedsideFirst
+        this.el.sbBedsideStatus.textContent = isTut && c.needsBedsideFirst
           ? '⚠ Bedside exam needed (exit room [E])'
-          : 'Not yet examined at bedside';
+          : 'No bedside exam documented';
       }
 
       const flags = [];
@@ -491,8 +493,8 @@
           <td>${c.room}</td>
           <td>${c.issueShort}</td>
           <td>${c.arrivalTime}</td>
-          <td style="font-weight:700; color:${c._bedsideExamined ? '#047857' : c.needsBedsideFirst ? '#b45309' : '#64748b'}">
-            ${c._bedsideExamined ? '✓ Examined' : c.needsBedsideFirst ? 'Need Exam' : '—'}
+          <td style="font-weight:700; color:${c._bedsideExamined ? '#047857' : c.isTutorial && c.needsBedsideFirst ? '#b45309' : '#64748b'}">
+            ${c._bedsideExamined ? '✓ Examined' : c.isTutorial && c.needsBedsideFirst ? 'Need Exam' : '—'}
           </td>
           <td><span class="status-pill ${c._resolved ? 'done' : 'open'}">${c._resolved ? '✓ Signed' : 'Open'}</span></td>
         `;
@@ -528,6 +530,14 @@
       if (!c._chartInspected) {
         c._chartInspected = true;
         this.updateHUD();
+      }
+
+      const isTut = Boolean(c.isTutorial);
+      const hintEl = document.getElementById('chart-footer-hint');
+      if (hintEl) {
+        hintEl.textContent = isTut
+          ? 'Tutorial: Review Vital Signs, Labs, MAR, and Telemetry. Order a formal 12-Lead EKG in Tab 3 before calling or deferring Cardiology.'
+          : '';
       }
 
       this.el.chartContent.innerHTML = `
@@ -587,7 +597,9 @@
             ${
               c._bedsideExamined
                 ? `<p style="margin-top:8px; padding:8px; background:#dff4ec; border-radius:4px; color:#0e5a40;"><strong>Your Bedside Exam:</strong> ${c.bedsideExam.summary}</p>`
-                : `<p style="margin-top:8px; color:#b45309; font-weight:700;">No intern bedside exam documented yet. Stand up (Esc) and exit through the call room door [E] to examine the patient.</p>`
+                : isTut
+                  ? `<p style="margin-top:8px; color:#b45309; font-weight:700;">No intern bedside exam documented yet. Stand up (Esc) and exit through the call room door [E] to examine the patient.</p>`
+                  : `<p style="margin-top:8px; color:#647d8f;">No intern bedside exam documented.</p>`
             }
           </div>
         </div>
@@ -597,13 +609,13 @@
             ? `<div class="epic-card full-span">
                  <div class="epic-card-head purple">
                    <span>${c.chart.ecg.confirmed12Lead === false ? 'Single-Lead Telemetry (Screening Only)' : 'Formal 12-Lead EKG'}</span>
-                   <span>${c.chart.ecg.confirmed12Lead === false ? '12-Lead Not Ordered' : 'Resulted ✓'}</span>
+                   <span>${c.chart.ecg.confirmed12Lead === false ? 'No 12-Lead on File' : 'Resulted ✓'}</span>
                  </div>
                  <div class="epic-card-body">
                    ${
                      c.chart.ecg.confirmed12Lead === false
                        ? `<p style="font-weight:700; color:#92400e; background:#fef3c7; padding:8px; border-radius:4px; margin-bottom:6px;">${c.chart.ecg.teleCaption}</p>
-                          <p style="font-size:12px; color:#476880;">Go to Tab 3 (Orders) to order a <strong>STAT 12-Lead EKG</strong> if you need to diagnose arrhythmias, QTc, or ischemic/electrolyte changes.</p>`
+                          ${isTut ? '<p style="font-size:12px; color:#476880;">Tutorial Hint: Go to Tab 3 (Orders) to order a <strong>STAT 12-Lead EKG</strong> if you need to diagnose arrhythmias, QTc, or ischemic/electrolyte changes.</p>' : ''}`
                        : `<div class="ecg-canvas-box"><canvas id="ecg-strip-canvas" width="760" height="115"></canvas></div>
                           <p style="margin-top:6px; font-weight:700;">${c.chart.ecg.caption}</p>`
                    }
@@ -705,6 +717,7 @@
         return;
       }
 
+      const isTut = Boolean(c.isTutorial);
       const selectedOpt = c.orderPlan.options.find((o) => o.id === this.selectedOrderId) || null;
       const needsInd = selectedOpt && selectedOpt.needsIndication && c.orderPlan.indications.length > 0;
       const workups = c.orderPlan.workupOrders || [];
@@ -714,8 +727,8 @@
           <div class="label">Incoming Request (${c.sender})</div>
           <div>${c.pagerThread.initialMessages[0].text}</div>
         </div>
-        ${workups.length > 0 ? `<div class="workup-section" id="workup-section"><div style="font-size:13.5px; font-weight:800; color:#155680; margin-bottom:6px;">Step 1 · Sequential Diagnostic Workup (Notifies when resulted)</div><div class="workup-list" id="workup-list"></div></div>` : ''}
-        <div style="font-size:15px; font-weight:800; color:#133b56;">${workups.length > 0 ? 'Step 2 · ' : ''}${c.orderPlan.prompt}</div>
+        ${workups.length > 0 ? `<div class="workup-section" id="workup-section"><div style="font-size:13.5px; font-weight:800; color:#155680; margin-bottom:6px;">${isTut ? 'Step 1 · Sequential Diagnostic Workup (Notifies when resulted)' : 'Diagnostic Orders'}</div><div class="workup-list" id="workup-list"></div></div>` : ''}
+        <div style="font-size:15px; font-weight:800; color:#133b56;">${isTut && workups.length > 0 ? 'Step 2 · ' : ''}${c.orderPlan.prompt}</div>
         <div class="order-options-list" id="order-options-list"></div>
         ${needsInd ? `<div class="indication-box" id="indication-box"><label>Enter / Select Clinical Indication for Order:</label><div class="indication-chips" id="indication-chips"></div></div>` : ''}
         <div style="display:flex; justify-content:space-between; align-items:center; margin-top:6px;">
@@ -741,7 +754,7 @@
               <strong>${wu.title}</strong>
               <span class="wu-status-tag ${st.status}">${statusLabel}</span>
             </div>
-            <div style="font-size:11.5px; color:#456277; margin-top:3px;">${wu.desc}</div>
+            ${isTut ? `<div style="font-size:11.5px; color:#456277; margin-top:3px;">${wu.desc}</div>` : ''}
           `;
           btn.addEventListener('click', () => {
             this.game.orderWorkup(c, wu);
@@ -753,24 +766,24 @@
 
       const listEl = document.getElementById('order-options-list');
       c.orderPlan.options.forEach((opt) => {
-        const lockedByBedside = opt.requiresBedside && !c._bedsideExamined;
-        const lockedByWorkup = opt.requiresWorkupId && !(c._workupStates && c._workupStates[opt.requiresWorkupId] && c._workupStates[opt.requiresWorkupId].status === 'done');
+        const lockedByBedside = isTut && opt.requiresBedside && !c._bedsideExamined;
+        const lockedByWorkup = isTut && opt.requiresWorkupId && !(c._workupStates && c._workupStates[opt.requiresWorkupId] && c._workupStates[opt.requiresWorkupId].status === 'done');
         const btn = document.createElement('button');
         btn.className = `order-choice ${this.selectedOrderId === opt.id ? 'selected' : ''}`;
         btn.disabled = lockedByBedside || lockedByWorkup;
         let lockHtml = '';
         if (lockedByWorkup) {
           const wuObj = workups.find((w) => w.id === opt.requiresWorkupId);
-          lockHtml += `<div style="font-size:11.5px; color:#155680; font-weight:700; margin-top:4px;">🔒 Order &amp; await ${wuObj ? wuObj.title : 'diagnostic workup'} result in Step 1 first.</div>`;
+          lockHtml += `<div style="font-size:11.5px; color:#155680; font-weight:700; margin-top:4px;">🔒 Tutorial: Order &amp; await ${wuObj ? wuObj.title : 'diagnostic workup'} result first.</div>`;
         }
         if (lockedByBedside) {
-          lockHtml += `<div style="font-size:11.5px; color:#b45309; font-weight:700; margin-top:4px;">🔒 Leave call room through the door [E] and examine ${c.patient.split(' ')[0]} at bedside first.</div>`;
+          lockHtml += `<div style="font-size:11.5px; color:#b45309; font-weight:700; margin-top:4px;">🔒 Tutorial: Leave call room through the door [E] and examine ${c.patient.split(' ')[0]} at bedside first.</div>`;
         }
         btn.innerHTML = `
           <div class="order-radio"></div>
           <div>
             <div class="order-choice-title">${opt.title}</div>
-            <div class="order-choice-desc">${opt.desc}</div>
+            ${isTut ? `<div class="order-choice-desc">${opt.desc}</div>` : ''}
             ${lockHtml}
           </div>
         `;
@@ -821,8 +834,8 @@
         const btn = document.createElement('button');
         btn.className = `bedside-room-btn ${c._bedsideExamined ? 'done' : ''}`;
         btn.innerHTML = `
-          <div style="font-size:11px; color:${c._bedsideExamined ? 'var(--emerald)' : 'var(--amber)'}; font-weight:800; margin-bottom:4px;">
-            ${c._bedsideExamined ? '✓ EXAMINED' : c.needsBedsideFirst ? '⚠ NEEDS BEDSIDE EXAM' : 'FLOOR PATIENT'}
+          <div style="font-size:11px; color:${c._bedsideExamined ? 'var(--emerald)' : c.isTutorial && c.needsBedsideFirst ? 'var(--amber)' : 'var(--text-secondary)'}; font-weight:800; margin-bottom:4px;">
+            ${c._bedsideExamined ? '✓ EXAMINED' : c.isTutorial && c.needsBedsideFirst ? '⚠ NEEDS BEDSIDE EXAM' : 'FLOOR PATIENT'}
           </div>
           <div style="font-size:14.5px; font-weight:800; margin-bottom:3px;">${c.room.split('·')[0].trim()} · ${c.patient}</div>
           <div style="font-size:12px; color:var(--text-secondary);">${c.issueShort}</div>

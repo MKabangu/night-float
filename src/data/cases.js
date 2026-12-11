@@ -2,6 +2,7 @@
   window.NIGHT_CASES = [
     {
       id: 'case_trop_consult',
+      isTutorial: true,
       showcase: true,
       chapter: 1,
       arrivalTime: '11:04 PM',
@@ -376,7 +377,7 @@
         ecg: {
           mode: 'prolonged_qt',
           confirmed12Lead: false,
-          teleCaption: 'Single-lead Telemetry: Tachycardic ~108 bpm. (Cannot measure QTc or exclude arrhythmia on tele — order a formal 12-lead EKG.)',
+          teleCaption: 'Single-lead Telemetry: Sinus tachycardia ~108 bpm.',
           caption: 'Formal 12-Lead EKG: Sinus tachycardia 108 bpm, QTc = 498 ms (PROLONGED!). High torsades risk with Haldol.'
         },
         meds: [
@@ -530,7 +531,7 @@
         ecg: {
           mode: 'sinus_tach',
           confirmed12Lead: false,
-          teleCaption: 'Single-lead Telemetry: Narrow-complex tachycardia ~118 bpm. (Order formal 12-lead EKG to exclude SVT/AFib RVR or ischemia.)',
+          teleCaption: 'Single-lead Telemetry: Narrow-complex tachycardia ~118 bpm.',
           caption: 'Formal 12-Lead EKG: Sinus tachycardia at 118 bpm (clear P waves), no arrhythmia or ischemic ST changes.'
         },
         meds: [
@@ -681,7 +682,7 @@
         ecg: {
           mode: 'hyperkalemia',
           confirmed12Lead: false,
-          teleCaption: 'Single-lead Telemetry Alarm: Sinus bradycardia 54 bpm with suspicious T-wave alarm. (Cannot confirm hyperkalemic QRS/T changes on tele alone — order STAT 12-lead EKG!)',
+          teleCaption: 'Single-lead Telemetry Alarm: Sinus bradycardia 54 bpm with abnormal T-wave morphology alarm.',
           caption: 'Formal 12-Lead EKG: Sinus bradycardia 54 bpm, tall peaked T waves in V2–V4, widened QRS (124 ms)!'
         },
         meds: [
@@ -1206,7 +1207,7 @@
         ecg: {
           mode: 'sinus_tach',
           confirmed12Lead: false,
-          teleCaption: 'Single-lead Telemetry: Tachycardic 114 bpm. (Order formal 12-lead EKG to exclude arrhythmia or acute ischemia.)',
+          teleCaption: 'Single-lead Telemetry: Tachycardic 114 bpm.',
           caption: 'Formal 12-Lead EKG: Sinus tachycardia 114 bpm, mild S1Q3T3 pattern, no STEMI/AFib.'
         },
         meds: [

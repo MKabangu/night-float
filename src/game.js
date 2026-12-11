@@ -416,8 +416,13 @@
       if (!this.hasSatOnce) {
         this.hasSatOnce = true;
         this.ui.showSubtitle('Orientation', 'Click the Epoch monitor (Space) · Haikoo pager (F) · Exit door (E) to examine patients at bedside.', 7000);
-        setTimeout(() => this.spawnNextCase(), 900);
-        setTimeout(() => this.spawnNextCase(), 3800);
+        const isFull = this.modeName === 'full';
+        setTimeout(() => {
+          if (this.state === 'playing') this.spawnNextCase();
+        }, isFull ? 1200 : 900);
+        setTimeout(() => {
+          if (this.state === 'playing') this.spawnNextCase();
+        }, isFull ? 18000 : 3800);
       }
       this.ui.updateHUD();
     }
@@ -441,7 +446,7 @@
       c._nagCount = 0;
       c._workupStates = {};
       c._workupResults = [];
-      c._remainingSec = c.timerSeconds;
+      c._remainingSec = this.modeName === 'full' ? c.timerSeconds + 60 : c.timerSeconds;
       c._messages = c.pagerThread.initialMessages.slice();
 
       this.activeCases.push(c);
@@ -518,8 +523,32 @@
 
     replyToPage(c, replyOpt) {
       window.NightAudio.playClick();
+      let cDelta = replyOpt.clinicalDelta;
+      let tDelta = replyOpt.tensionDelta;
+      let outcome = replyOpt.outcome;
+      let respText = replyOpt.responseMsg;
+      let logNote = replyOpt.logNote;
+
+      if (!c.isTutorial && replyOpt.outcome === 'good') {
+        const missingBedside = replyOpt.requiresBedside && !c._bedsideExamined;
+        const missingWorkup = replyOpt.requiresWorkupId && !(c._workupStates && c._workupStates[replyOpt.requiresWorkupId] && c._workupStates[replyOpt.requiresWorkupId].status === 'done');
+        const missingChart = replyOpt.requiresChart && !c._chartInspected;
+        if (missingBedside || missingWorkup || missingChart) {
+          cDelta = -10;
+          tDelta += 10;
+          outcome = 'mixed';
+          const gaps = [
+            missingChart ? 'checking Epoch Summary' : '',
+            missingWorkup ? 'awaiting diagnostic workup' : '',
+            missingBedside ? 'examining the patient at bedside' : ''
+          ].filter(Boolean).join(', ');
+          respText = `Wait — you sent that reply without actually ${gaps}!`;
+          logNote = `Claimed plan without ${gaps}.`;
+        }
+      }
+
       c._pageReplied = true;
-      c._pageOutcome = replyOpt.outcome;
+      c._pageOutcome = outcome;
       c._messages.push({
         from: 'outgoing',
         time: this.clockStr,
@@ -528,18 +557,18 @@
       c._messages.push({
         from: 'incoming',
         time: this.clockStr,
-        text: replyOpt.responseMsg
+        text: respText
       });
 
-      this.adjustScores(replyOpt.clinicalDelta, replyOpt.tensionDelta);
-      if (replyOpt.outcome === 'bad') {
+      this.adjustScores(cDelta, tDelta);
+      if (outcome === 'bad' || outcome === 'mixed') {
         window.NightAudio.playWarning();
-        this.ui.toast(replyOpt.responseMsg, 'urgent');
+        this.ui.toast(respText, outcome === 'bad' ? 'urgent' : 'warn');
       } else {
         window.NightAudio.playSignSuccess();
       }
 
-      this.addLog(c.patient, 'Haikoo Reply', replyOpt.logNote, replyOpt.outcome === 'good');
+      this.addLog(c.patient, 'Haikoo Reply', logNote, outcome === 'good');
       this.ui.updateHUD();
       this.checkShiftCompletion();
     }
@@ -573,6 +602,21 @@
         }
       }
 
+      if (!c.isTutorial && orderOpt.quality === 'good') {
+        const missingBedside = orderOpt.requiresBedside && !c._bedsideExamined;
+        const missingWorkup = orderOpt.requiresWorkupId && !(c._workupStates && c._workupStates[orderOpt.requiresWorkupId] && c._workupStates[orderOpt.requiresWorkupId].status === 'done');
+        if (missingBedside || missingWorkup) {
+          cDelta = -10;
+          tDelta += 8;
+          quality = 'mixed';
+          const gaps = [
+            missingWorkup ? 'completing the diagnostic workup' : '',
+            missingBedside ? 'examining the patient at bedside' : ''
+          ].filter(Boolean).join(' and ');
+          feedback += ` (Safety check: you signed these orders without ${gaps} first.)`;
+        }
+      }
+
       c._resolved = true;
       c._chosenOrderTitle = orderOpt.title;
       c._chosenFeedback = feedback;
@@ -597,11 +641,14 @@
       this.ui.updateHUD();
 
       this.advanceClock(20);
+      const isFull = this.modeName === 'full';
+      const maxConcurrent = isFull ? 2 : 3;
+      const nextDelay = isFull ? 7500 : 1400;
       const unresolvedCount = this.activeCases.filter((x) => !x._resolved).length;
-      if (this.nextSpawnIndex < this.allPool.length && unresolvedCount < 3) {
+      if (this.nextSpawnIndex < this.allPool.length && unresolvedCount < maxConcurrent) {
         setTimeout(() => {
           if (this.state === 'playing') this.spawnNextCase();
-        }, 1400);
+        }, nextDelay);
       }
 
       this.checkShiftCompletion();
@@ -640,8 +687,13 @@
         }
       }
 
-      // Annoying re-page nagging every 18 seconds on unanswered pages!
-      if (this.tickCounter % 18 === 0) {
+      const isFull = this.modeName === 'full';
+      const nagInterval = isFull ? 32 : 18;
+      const spawnInterval = isFull ? 95 : 42;
+      const maxConcurrent = isFull ? 2 : 3;
+
+      // Annoying re-page nagging on unanswered pages
+      if (this.tickCounter % nagInterval === 0) {
         const waiting = this.activeCases.filter((c) => !c._pageReplied);
         if (waiting.length > 0) {
           const target = waiting[0];
@@ -658,9 +710,9 @@
       }
 
       // Spawn remaining cases periodically
-      if (this.tickCounter % 42 === 0 && this.nextSpawnIndex < this.allPool.length) {
+      if (this.tickCounter % spawnInterval === 0 && this.nextSpawnIndex < this.allPool.length) {
         const unresolved = this.activeCases.filter((c) => !c._resolved).length;
-        if (unresolved < 3) this.spawnNextCase();
+        if (unresolved < maxConcurrent) this.spawnNextCase();
       }
 
       // Process sequential diagnostic workup orders & notify on completion
