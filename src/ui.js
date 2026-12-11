@@ -380,7 +380,7 @@
       }
 
       c.pagerThread.replies.forEach((r) => {
-        if (c._isAhaCase && !c._ahaReplyRevealed && r.outcome === 'good') return;
+        if (c._isAhaCase && !c._ahaReplyRevealed && r.outcome === 'good' && !r.alwaysVisible) return;
         const missingChart = r.requiresChart && !c._chartInspected;
         const missingBedside = r.requiresBedside && !c._bedsideExamined;
         const missingWorkup = r.requiresWorkupId && !(c._workupStates && c._workupStates[r.requiresWorkupId] && c._workupStates[r.requiresWorkupId].status === 'done');
@@ -767,7 +767,7 @@
 
       const listEl = document.getElementById('order-options-list');
       c.orderPlan.options.forEach((opt) => {
-        if (c._isAhaCase && !c._ahaOrderRevealed && opt.quality === 'good') return;
+        if (c._isAhaCase && !c._ahaOrderRevealed && opt.quality === 'good' && !opt.alwaysVisible) return;
         const lockedByBedside = isTut && opt.requiresBedside && !c._bedsideExamined;
         const lockedByWorkup = isTut && opt.requiresWorkupId && !(c._workupStates && c._workupStates[opt.requiresWorkupId] && c._workupStates[opt.requiresWorkupId].status === 'done');
         const btn = document.createElement('button');
@@ -835,9 +835,23 @@
       this.game.activeCases.forEach((c) => {
         const btn = document.createElement('button');
         btn.className = `bedside-room-btn ${c._bedsideExamined ? 'done' : ''}`;
+        const badgeText = c._bedsideExamined
+          ? '✓ EXAMINED'
+          : c.isEdConsult
+            ? '🚑 ED ADMIT CONSULT'
+            : c.isTutorial && c.needsBedsideFirst
+              ? '⚠ NEEDS BEDSIDE EXAM'
+              : 'FLOOR PATIENT';
+        const badgeColor = c._bedsideExamined
+          ? 'var(--emerald)'
+          : c.isEdConsult
+            ? '#38bdf8'
+            : c.isTutorial && c.needsBedsideFirst
+              ? 'var(--amber)'
+              : 'var(--text-secondary)';
         btn.innerHTML = `
-          <div style="font-size:11px; color:${c._bedsideExamined ? 'var(--emerald)' : c.isTutorial && c.needsBedsideFirst ? 'var(--amber)' : 'var(--text-secondary)'}; font-weight:800; margin-bottom:4px;">
-            ${c._bedsideExamined ? '✓ EXAMINED' : c.isTutorial && c.needsBedsideFirst ? '⚠ NEEDS BEDSIDE EXAM' : 'FLOOR PATIENT'}
+          <div style="font-size:11px; color:${badgeColor}; font-weight:800; margin-bottom:4px;">
+            ${badgeText}
           </div>
           <div style="font-size:14.5px; font-weight:800; margin-bottom:3px;">${c.room.split('·')[0].trim()} · ${c.patient}</div>
           <div style="font-size:12px; color:var(--text-secondary);">${c.issueShort}</div>

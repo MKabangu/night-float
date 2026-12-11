@@ -1639,6 +1639,462 @@
       },
       teachingPearl:
         'Always read the entire panel. Simultaneous drops in Na/K/Ca/Hgb with a bizarre glucose jump on D5 fluids means IV dilution until proven otherwise by a contralateral redraw.'
+    },
+
+    // ================= ED ADMISSION CONSULTS (REAL & BOGUS) =================
+    {
+      id: 'ed_htn_asymptomatic',
+      showcase: true,
+      isEdConsult: true,
+      chapter: 3,
+      arrivalTime: '12:48 AM',
+      priority: 'PRIORITY',
+      patient: 'Gloria Chen (56F)',
+      room: 'ED Bay 4 · Emergency Dept',
+      issueShort: 'ED Admit Consult: Asymptomatic HTN (BP 178/98)',
+      sender: 'Dr. Park (ED Attending)',
+      senderRole: 'ED Attending',
+      timerSeconds: 210,
+      hasKnock: false,
+      needsBedsideFirst: true,
+      repageNags: [
+        'Still holding ED Bay 4 for Medicine admission—did you place the admit order yet?'
+      ],
+      bedsideExam: {
+        summary: 'In ED Bay 4: Patient sitting upright texting on her phone, comfortable, zero headache, zero chest pain or dyspnea. Lungs clear, heart RRR, cranial nerves/neuro intact. Ran out of home lisinopril 4 days ago.',
+        unlockNote: 'ED Bedside Exam: Completely asymptomatic, normal neuro/cardiopulmonary exam, ran out of home lisinopril.'
+      },
+      chart: {
+        mrn: 'MRN 7044-18',
+        codeStatus: 'Full Code',
+        allergies: 'NKDA',
+        signout:
+          'ED Triage Note: 56F presented for blood pressure check after reading 178/98 at pharmacy kiosk. Ran out of lisinopril 20 mg daily 4 days ago. No headache, vision changes, chest pain, or SOB.',
+        vitals: [
+          { label: 'BP', val: '176/96', abnormal: true },
+          { label: 'HR', val: '74 bpm', abnormal: false },
+          { label: 'RR', val: '16', abnormal: false },
+          { label: 'SpO2', val: '99% RA', abnormal: false },
+          { label: 'Temp', val: '36.7°C', abnormal: false }
+        ],
+        labs: [
+          { name: 'Creatinine', val: '0.8 mg/dL', ref: 'Baseline 0.8', flag: 'normal' },
+          { name: 'Troponin-I', val: '< 0.02 ng/mL', ref: '< 0.04', flag: 'normal' },
+          { name: 'Urinalysis', val: 'Normal (no protein/blood)', ref: 'Negative', flag: 'normal' },
+          { name: 'BMP / K+', val: 'Na 140 / K 4.2', ref: 'Normal', flag: 'normal' }
+        ],
+        ecg: {
+          mode: 'normal',
+          confirmed12Lead: true,
+          caption: 'ED 12-Lead EKG: Normal sinus rhythm 74 bpm, no LVH strain or ischemia.'
+        },
+        meds: [
+          'Home: Lisinopril 20 mg PO daily (last taken 4 days ago)',
+          'ED: None given yet'
+        ],
+        notes: [
+          'ED Attending Note: BP 178/98 on repeat cuff. Requesting Medicine admission for hypertensive urgency.'
+        ]
+      },
+      pagerThread: {
+        topic: 'ED Bay 4 Admission Consult — BP 178/98',
+        initialMessages: [
+          {
+            from: 'incoming',
+            time: '12:48 AM',
+            text: 'Medicine admit consult in ED Bay 4: 56F with BP 178/98 after missing her BP meds. Can you evaluate and drop an admit order?'
+          }
+        ],
+        clarifyOption: {
+          label: 'Ask ED: "Any end-organ symptoms—headache, chest pain, dyspnea, or vision changes?"',
+          unlockNote: 'ED: "No symptoms at all, labs & EKG are normal—just high cuff reading."'
+        },
+        replies: [
+          {
+            id: 'reply_refuse_htn_admit',
+            requiresChart: true,
+            requiresBedside: true,
+            alwaysVisible: true,
+            label: '"Evaluated her in ED Bay 4—zero end-organ symptoms, normal Cr/trop/UA/EKG. Respectfully declining Medicine admission; restart home lisinopril 20 mg PO with 48h PCP follow-up."',
+            outcome: 'good',
+            clinicalDelta: 5,
+            tensionDelta: 0,
+            responseMsg: 'Dr. Park (ED): "Fair enough—no end-organ damage, we’ll discharge her with a lisinopril refill and PCP follow-up."',
+            logNote: 'Evaluated ED consult in person and appropriately refused unnecessary admission for asymptomatic hypertension.'
+          },
+          {
+            id: 'reply_accept_htn_admit',
+            requiresChart: false,
+            requiresBedside: false,
+            label: '"Evaluated or reviewed—accepting to Medicine Tele and ordering IV Hydralazine 10 mg q4h PRN SBP > 160."',
+            outcome: 'bad',
+            clinicalDelta: -14,
+            tensionDelta: 8,
+            responseMsg: 'Attending AM Review: Admitted asymptomatic hypertension AND gave IV hydralazine (caused transient hypotension to 94/58 overnight!).',
+            logNote: 'Accepted bogus ED admission for asymptomatic hypertension and ordered risky IV hydralazine.'
+          },
+          {
+            id: 'reply_obs_admit',
+            requiresChart: false,
+            requiresBedside: false,
+            label: '"Accepting to Medicine Observation overnight to restart her oral lisinopril and recheck BP."',
+            outcome: 'mixed',
+            clinicalDelta: -6,
+            tensionDelta: 4,
+            responseMsg: 'Senior: "Why did we burn a Medicine bed overnight for a patient who just needed an outpatient lisinopril refill?"',
+            logNote: 'Accepted avoidable overnight observation admission for asymptomatic hypertension.'
+          }
+        ]
+      },
+      orderPlan: {
+        prompt: 'ED Admission Consult Decision — Gloria Chen (ED Bay 4):',
+        options: [
+          {
+            id: 'ord_refuse_htn',
+            title: 'Refuse Admission Consult · Recommend ED Discharge + Restart Home Lisinopril 20 mg PO + 48h PCP Follow-Up',
+            desc: 'Asymptomatic hypertension without end-organ damage is managed outpatient.',
+            quality: 'good',
+            alwaysVisible: true,
+            clinicalDelta: 5,
+            tensionDelta: 0,
+            needsIndication: false,
+            requiresBedside: true,
+            feedback: 'Attending Note: Great call. Asymptomatic hypertension ("hypertensive urgency") without end-organ damage does NOT require hospital admission or IV antihypertensives.'
+          },
+          {
+            id: 'ord_admit_hydralazine',
+            title: 'Accept Admission to Medicine Tele + IV Hydralazine 10 mg PRN SBP > 160',
+            desc: 'Admit for BP control.',
+            quality: 'bad',
+            clinicalDelta: -14,
+            tensionDelta: 8,
+            needsIndication: false,
+            requiresBedside: false,
+            feedback: 'Attending Note: Unnecessary inpatient admission and IV hydralazine risks precipitous hypotension/renal hypoperfusion.'
+          },
+          {
+            id: 'ord_admit_obs',
+            title: 'Accept Admission to Medicine Observation + Resume Home Lisinopril 20 mg PO',
+            desc: 'Monitor BP overnight.',
+            quality: 'mixed',
+            clinicalDelta: -6,
+            tensionDelta: 4,
+            needsIndication: false,
+            requiresBedside: false,
+            feedback: 'Attending Note: Restarting oral meds with outpatient follow-up is safe from the ED—no inpatient bed needed.'
+          }
+        ],
+        indications: []
+      },
+      teachingPearl:
+        'Asymptomatic elevated BP without acute end-organ damage (no chest pain, AKI, pulmonary edema, or neuro deficits) is an outpatient medication issue—evaluate in the ED, decline admission, and restart home PO therapy.'
+    },
+
+    {
+      id: 'ed_back_pain_trap',
+      showcase: false,
+      isEdConsult: true,
+      chapter: 4,
+      arrivalTime: '2:25 AM',
+      priority: 'URGENT',
+      patient: 'Devon Carter (48M)',
+      room: 'ED Bay 9 · Emergency Dept',
+      issueShort: 'ED Admit Consult: Low back pain, normal lumbar X-ray',
+      sender: 'Dr. Park (ED Attending)',
+      senderRole: 'ED Attending',
+      timerSeconds: 185,
+      hasKnock: false,
+      needsBedsideFirst: true,
+      repageNags: [
+        'ED Bay 9 says his legs feel tingly while waiting—are you coming to evaluate or declining?'
+      ],
+      bedsideExam: {
+        summary: 'In ED Bay 9: Focal severe midline percussion tenderness at L3–L4, subtle 4/5 bilateral hip flexor weakness, mild saddle paresthesia, and 38.1°C fever! Needle track marks on forearm.',
+        unlockNote: 'ED Bedside Exam: Focal L3–L4 spine percussion tenderness + 4/5 leg weakness + fever + IVDU marks -> Spinal Epidural Abscess!'
+      },
+      chart: {
+        mrn: 'MRN 3389-51',
+        codeStatus: 'Full Code',
+        allergies: 'NKDA',
+        signout:
+          'ED Note: 48M presenting with 5 days of worsening low back pain. Lumbar X-ray showed mild degenerative disc disease. ED asking for Medicine admission for pain control.',
+        vitals: [
+          { label: 'BP', val: '116/68', abnormal: false },
+          { label: 'HR', val: '104 bpm', abnormal: true },
+          { label: 'RR', val: '18', abnormal: false },
+          { label: 'SpO2', val: '98% RA', abnormal: false },
+          { label: 'Temp', val: '38.0°C', abnormal: true }
+        ],
+        labs: [
+          { name: 'WBC', val: '14.2 K/uL', ref: '4.5–11.0', flag: 'high' },
+          { name: 'ESR / CRP', val: 'NOT ORDERED', ref: 'Inflammatory markers', flag: 'pending' },
+          { name: 'Lumbar X-Ray', val: 'Mild DDD, no fracture', ref: 'Plain film', flag: 'normal' }
+        ],
+        ecg: null,
+        meds: [
+          'Suboxone (buprenorphine-naloxone) outpatient (on PDMP)',
+          'ED: Ibuprofen 600 mg PO x1'
+        ],
+        notes: [
+          'Prior Encounter (6 mo ago): Hospitalized briefly for MSSA cellulitis/bacteremia, left AMA.',
+          'ED Triage Note: "Back pain x5d, feels warm, trouble fully emptying bladder tonight."'
+        ]
+      },
+      pagerThread: {
+        topic: 'ED Bay 9 Admission Consult — Back Pain (Normal X-Ray)',
+        initialMessages: [
+          {
+            from: 'incoming',
+            time: '2:25 AM',
+            text: 'ED Bay 9: 48M with acute-on-chronic back pain, normal lumbar X-ray, wants pain control overnight. Medicine admit consult?'
+          }
+        ],
+        clarifyOption: {
+          label: 'Ask ED: "Any fever, IVDU history, leg weakness, or urinary retention?"',
+          unlockNote: 'ED: "Temp 38.0 and WBC 14.2, didn’t check a full neuro/bladder exam yet."'
+        },
+        replies: [
+          {
+            id: 'reply_accept_sea',
+            requiresChart: true,
+            requiresBedside: true,
+            label: '"Evaluated him in ED Bay 9—focal L3–L4 percussion tenderness, 4/5 leg weakness, fever, prior MSSA/IVDU. Accepting STAT: ordering MRI Lumbar Spine w/ contrast, blood cultures, Vanc/Cefepime & Neurosurgery."',
+            outcome: 'good',
+            clinicalDelta: 6,
+            tensionDelta: -2,
+            responseMsg: 'Dr. Park (ED): "Huge catch—getting him straight into MRI and hanging Vanc/Cefepime now."',
+            logNote: 'Evaluated ED back pain consult in person, spotted spinal epidural abscess red flags, and mobilized MRI + antibiotics + Neurosurgery.'
+          },
+          {
+            id: 'reply_refuse_backpain',
+            requiresChart: false,
+            requiresBedside: false,
+            alwaysVisible: true,
+            label: '"Declining Medicine admission—uncomplicated back pain with normal lumbar X-ray can be discharged with Flexeril, NSAIDs, and outpatient follow-up."',
+            outcome: 'bad',
+            clinicalDelta: -26,
+            tensionDelta: 22,
+            responseMsg: '4:45 AM BOUNCEBACK / CODE NEURO: Patient collapsed outside the ED with acute paraplegia and cauda equina from missed Spinal Epidural Abscess! ED Chief & Neurosurgery escalated to your Attending.',
+            logNote: 'Refused ED back pain consult without bedside neuro/spine exam—missed spinal epidural abscess causing paraplegia.'
+          },
+          {
+            id: 'reply_admit_pain_only',
+            requiresChart: false,
+            requiresBedside: false,
+            label: '"Accepting to Medicine Floor for IV Ketorolac + Morphine PRN pain control and PT consult in the morning."',
+            outcome: 'bad',
+            clinicalDelta: -16,
+            tensionDelta: 12,
+            responseMsg: '5:30 AM RN Page: Patient in 420B now cannot move his toes and is incontinent—no MRI or antibiotics were ordered!',
+            logNote: 'Admitted spinal epidural abscess for routine pain control without ordering MRI spine or antibiotics.'
+          }
+        ]
+      },
+      orderPlan: {
+        prompt: 'ED Admission Consult Decision — Devon Carter (ED Bay 9):',
+        workupOrders: [
+          {
+            id: 'wu_esr_48m',
+            title: 'STAT ESR / CRP + Blood Cultures x2',
+            desc: 'Screen for spinal infection while arranging MRI.',
+            durationSec: 5,
+            clockMins: 8,
+            quality: 'good',
+            unlocksEcg: false,
+            notification: '🚨 LAB RESULT (ED Bay 9): ESR 94 mm/hr, CRP 18.4 mg/dL ! (Markedly elevated)',
+            resultText: 'ESR 94 mm/hr, CRP 18.4 mg/dL; blood cultures drawn.'
+          }
+        ],
+        options: [
+          {
+            id: 'ord_accept_sea',
+            title: 'Accept Admission · STAT MRI Spine w/ Contrast + Blood Cultures + Vanc/Cefepime + Emergent Neurosurgery Consult',
+            desc: 'Treat suspected spinal epidural abscess.',
+            quality: 'good',
+            clinicalDelta: 6,
+            tensionDelta: -2,
+            needsIndication: true,
+            requiresBedside: true,
+            feedback: 'Attending Note: Life- and limb-saving catch! Normal plain X-rays NEVER rule out spinal epidural abscess—you saw the red flags (fever, IVDU, focal tenderness, leg weakness) in person.'
+          },
+          {
+            id: 'ord_refuse_backpain',
+            title: 'Refuse Admission Consult · Recommend ED Discharge with Cyclobenzaprine + Naproxen',
+            desc: 'Outpatient musculoskeletal back pain management.',
+            quality: 'bad',
+            alwaysVisible: true,
+            clinicalDelta: -26,
+            tensionDelta: 22,
+            needsIndication: false,
+            requiresBedside: false,
+            feedback: 'Attending Note: Refusing this consult came back to bite hard—fever + WBC 14.2 + IVDU + neuro deficits = spinal epidural abscess until MRI proves otherwise.'
+          },
+          {
+            id: 'ord_admit_pain_ctrl',
+            title: 'Accept Admission to Floor · IV Morphine + Acetaminophen + Morning PT/OT',
+            desc: 'Admit for analgesia overnight.',
+            quality: 'bad',
+            clinicalDelta: -16,
+            tensionDelta: 12,
+            needsIndication: false,
+            requiresBedside: false,
+            feedback: 'Attending Note: Admitting for analgesia alone without emergent MRI and empiric antibiotics delays decompression and risks permanent paralysis.'
+          }
+        ],
+        indications: [
+          { id: 'ind_back_pain', text: 'Low back pain', quality: 'bad' },
+          { id: 'ind_sea_good', text: 'Fever, WBC 14.2, prior bacteremia/IVDU, L3-L4 percussion tenderness & 4/5 leg weakness — R/O epidural abscess', quality: 'good' }
+        ]
+      },
+      teachingPearl:
+        'A normal lumbar X-ray never rules out spinal epidural abscess. Always evaluate ED "back pain" consults in person for fever, IVDU/bacteremia history, focal spine tenderness, and motor/bladder deficits.'
+    },
+
+    {
+      id: 'ed_dizziness_elderly',
+      showcase: false,
+      isEdConsult: true,
+      chapter: 5,
+      arrivalTime: '3:45 AM',
+      priority: 'URGENT',
+      patient: 'Evelyn Brooks (82F)',
+      room: 'ED Bay 2 · Emergency Dept',
+      issueShort: 'ED Admit Consult: "Dizziness / Placement" (Normal Head CT)',
+      sender: 'Dr. Park (ED Attending)',
+      senderRole: 'ED Attending',
+      timerSeconds: 185,
+      hasKnock: false,
+      needsBedsideFirst: true,
+      repageNags: [
+        'ED Bay 2 family is asking if she’s being discharged or admitted—please update us!'
+      ],
+      bedsideExam: {
+        summary: 'In ED Bay 2: Pale conjunctiva, lightheaded when sitting up (BP drops 124/72 -> 86/52, HR jumps 78 -> 110), mild epigastric tenderness, and dark tarry melena on bedpan!',
+        unlockNote: 'ED Bedside Exam: Marked orthostasis + pale conjunctiva + dark melena on bedpan -> Acute Upper GI Bleed on Apixaban!'
+      },
+      chart: {
+        mrn: 'MRN 5508-62',
+        codeStatus: 'Full Code',
+        allergies: 'NKDA',
+        signout:
+          'ED Note: 82F with AFib on apixaban brought in for 2 days of weakness and dizziness. Non-contrast Head CT normal. ED asking for Medicine admission for "failure to thrive / PT placement".',
+        vitals: [
+          { label: 'BP (Supine)', val: '124/72', abnormal: false },
+          { label: 'HR (Supine)', val: '88 bpm', abnormal: false },
+          { label: 'RR', val: '18', abnormal: false },
+          { label: 'SpO2', val: '97% RA', abnormal: false },
+          { label: 'Temp', val: '36.6°C', abnormal: false }
+        ],
+        labs: [
+          { name: 'Hemoglobin', val: '8.7 g/dL (was 12.1 last mo)', ref: '12.0–15.5', flag: 'low' },
+          { name: 'BUN / Cr', val: '41 / 1.1', ref: 'BUN:Cr ratio > 35!', flag: 'high' },
+          { name: 'Head CT', val: 'No acute intracranial bleed', ref: 'Normal', flag: 'normal' }
+        ],
+        ecg: {
+          mode: 'sinus_tach',
+          confirmed12Lead: true,
+          caption: 'ED 12-Lead EKG: Atrial fibrillation ~92 bpm, no acute ST changes.'
+        },
+        meds: [
+          'Apixaban 5 mg PO BID (for AFib)',
+          'Naproxen 500 mg PO BID (started 2 weeks ago for knee pain!)'
+        ],
+        notes: [
+          'ED Triage Note: Feels dizzy standing up, dark stools x2 days per daughter.'
+        ]
+      },
+      pagerThread: {
+        topic: 'ED Bay 2 Admission Consult — "Dizziness / Placement"',
+        initialMessages: [
+          {
+            from: 'incoming',
+            time: '3:45 AM',
+            text: 'ED Bay 2: 82F with mild dizziness, Head CT is negative. Asking Medicine to admit for general weakness / PT placement.'
+          }
+        ],
+        clarifyOption: {
+          label: 'Ask ED: "Did anyone check orthostatics, stool color, or notice her Hgb dropped 3.4 points?"',
+          unlockNote: 'ED: "Oh, didn’t check orthostatics yet—she did just have a dark stool on the bedpan."'
+        },
+        replies: [
+          {
+            id: 'reply_accept_ugib',
+            requiresChart: true,
+            requiresBedside: true,
+            label: '"Evaluated in ED Bay 2—orthostatic (86/52), Hgb dropped 12.1 -> 8.7, BUN 41, dark melena on apixaban + naproxen. Accepting to Tele/Step-Down: 2 large-bore IVs, T&S, IV PPI, hold apixaban/NSAID & page GI."',
+            outcome: 'good',
+            clinicalDelta: 6,
+            tensionDelta: -2,
+            responseMsg: 'Dr. Park (ED): "Thank goodness you examined her—putting in two 18G IVs, IV pantoprazole, and type & screen now!"',
+            logNote: 'Evaluated "failure to thrive" ED consult in person, uncovered acute upper GI bleed on apixaban, and initiated resuscitation + GI consult.'
+          },
+          {
+            id: 'reply_refuse_ftt',
+            requiresChart: false,
+            requiresBedside: false,
+            alwaysVisible: true,
+            label: '"Declining Medicine admission—Head CT is negative and vitals are stable; social work / outpatient PT can follow up."',
+            outcome: 'bad',
+            clinicalDelta: -24,
+            tensionDelta: 20,
+            responseMsg: '4:20 AM CODE / RAPID RESPONSE IN ED LOBBY: Patient fainted walking out (BP 68/40), massive coffee-ground emesis from missed UGIB on Apixaban! Urgent ICU & GI called.',
+            logNote: 'Refused "failure to thrive" ED consult without examining patient or noticing 3.4 g/dL Hgb drop + high BUN + apixaban.'
+          },
+          {
+            id: 'reply_admit_routine_pt',
+            requiresChart: false,
+            requiresBedside: false,
+            label: '"Accepting to Medicine Floor with PT/OT eval in the morning and continue home apixaban + naproxen."',
+            outcome: 'bad',
+            clinicalDelta: -20,
+            tensionDelta: 14,
+            responseMsg: '5:00 AM Floor Page: Patient had massive hematemesis after getting morning apixaban/naproxen order!',
+            logNote: 'Accepted occult GI bleed as routine floor placement without holding apixaban/naproxen or starting IV PPI.'
+          }
+        ]
+      },
+      orderPlan: {
+        prompt: 'ED Admission Consult Decision — Evelyn Brooks (ED Bay 2):',
+        options: [
+          {
+            id: 'ord_accept_ugib',
+            title: 'Accept Admission to Tele · 2 Large-Bore IVs + Type & Screen + IV Pantoprazole + Hold Apixaban/Naproxen + GI Consult',
+            desc: 'Manage acute upper GI bleed.',
+            quality: 'good',
+            clinicalDelta: 6,
+            tensionDelta: -2,
+            needsIndication: false,
+            requiresBedside: true,
+            feedback: 'Attending Note: Textbook catch! "Dizziness / Placement" in an elderly patient on Apixaban + NSAID with Hgb 8.7 (down from 12.1) and BUN 41 is an acute UGIB until proven otherwise.'
+          },
+          {
+            id: 'ord_refuse_ftt',
+            title: 'Refuse Admission Consult · Recommend ED Discharge with Outpatient PT & PCP Follow-Up',
+            desc: 'Decline social/placement admission.',
+            quality: 'bad',
+            alwaysVisible: true,
+            clinicalDelta: -24,
+            tensionDelta: 20,
+            needsIndication: false,
+            requiresBedside: false,
+            feedback: 'Attending Note: Refusing without evaluating her in person came back to bite—she was actively bleeding on Apixaban and collapsed in the ED.'
+          },
+          {
+            id: 'ord_admit_floor_pt',
+            title: 'Accept Admission to Floor · Continue Home Meds + PT/OT Evaluation in AM',
+            desc: 'Admit for weakness workup.',
+            quality: 'bad',
+            clinicalDelta: -20,
+            tensionDelta: 14,
+            needsIndication: false,
+            requiresBedside: false,
+            feedback: 'Attending Note: Continuing apixaban and naproxen in an acute UGIB risks catastrophic hemorrhage.'
+          }
+        ],
+        indications: []
+      },
+      teachingPearl:
+        '"Dizziness" or "Failure to thrive" ED consults often hide real emergencies. Check prior Hgb, BUN:Cr ratio, anticoagulants/NSAIDs, orthostatics, and stool in person before ever refusing an admission.'
     }
   ];
 })();
