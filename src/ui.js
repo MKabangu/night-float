@@ -69,13 +69,13 @@
         phoneInboxItems: document.getElementById('phone-inbox-items'),
         phoneThreadView: document.getElementById('phone-view-thread'),
         phoneThreadSender: document.getElementById('phone-thread-sender'),
-        haikuPtInitials: document.getElementById('haiku-pt-initials'),
-        haikuPtName: document.getElementById('haiku-pt-name'),
-        haikuPtMrn: document.getElementById('haiku-pt-mrn'),
-        haikuPtProb: document.getElementById('haiku-pt-prob'),
-        haikuPtDemo: document.getElementById('haiku-pt-demo'),
-        haikuPtRoom: document.getElementById('haiku-pt-room'),
-        haikuPtTag: document.getElementById('haiku-pt-tag'),
+        haikooPtInitials: document.getElementById('haikoo-pt-initials'),
+        haikooPtName: document.getElementById('haikoo-pt-name'),
+        haikooPtMrn: document.getElementById('haikoo-pt-mrn'),
+        haikooPtProb: document.getElementById('haikoo-pt-prob'),
+        haikooPtDemo: document.getElementById('haikoo-pt-demo'),
+        haikooPtRoom: document.getElementById('haikoo-pt-room'),
+        haikooPtTag: document.getElementById('haikoo-pt-tag'),
         phoneMessages: document.getElementById('phone-messages'),
         phoneTimerStrip: document.getElementById('phone-timer-strip'),
         phoneTimerSecs: document.getElementById('phone-timer-secs'),
@@ -369,19 +369,19 @@
 
       this.el.phoneThreadSender.textContent = c.sender;
 
-      // Populate Epic Haiku Patient Banner
+      // Populate Haikoo Patient Banner
       const parts = c.patient.split(' ');
       const first = parts[0] || '';
       const last = (parts[1] || '').replace(/[()]/g, '');
       const demo = parts[2] || '';
       const isTut = Boolean(c.isTutorial);
-      this.el.haikuPtInitials.textContent = `${first[0] || ''}${last[0] || ''}`.toUpperCase();
-      this.el.haikuPtName.textContent = `${last}, ${first}`;
-      this.el.haikuPtMrn.textContent = c.chart.mrn;
-      this.el.haikuPtProb.textContent = isTut ? `${c.issueShort} · Tap to open Epoch` : c.issueShort;
-      this.el.haikuPtDemo.textContent = demo.replace(/[()]/g, '');
-      this.el.haikuPtRoom.textContent = c.room.split('·')[0].trim();
-      this.el.haikuPtTag.textContent = c.priority;
+      this.el.haikooPtInitials.textContent = `${first[0] || ''}${last[0] || ''}`.toUpperCase();
+      this.el.haikooPtName.textContent = `${last}, ${first}`;
+      this.el.haikooPtMrn.textContent = c.chart.mrn;
+      this.el.haikooPtProb.textContent = isTut ? `${c.issueShort} · Tap to open Epoch` : c.issueShort;
+      this.el.haikooPtDemo.textContent = demo.replace(/[()]/g, '');
+      this.el.haikooPtRoom.textContent = c.room.split('·')[0].trim();
+      this.el.haikooPtTag.textContent = c.priority;
 
       this.el.phoneMessages.innerHTML = '';
       const msgs = c._messages || c.pagerThread.initialMessages;
@@ -596,7 +596,7 @@
     renderChartTab() {
       const c = this.game.selectedCase;
       if (!c) {
-        this.el.chartContent.innerHTML = '<div class="epic-card"><div class="epic-card-body">Select a patient from Tab 1 (Patient List).</div></div>';
+        this.el.chartContent.innerHTML = '<div class="epoch-card"><div class="epoch-card-body">Select a patient from Tab 1 (Patient List).</div></div>';
         return;
       }
 
@@ -614,30 +614,30 @@
       }
 
       this.el.chartContent.innerHTML = `
-        <div class="epic-card">
-          <div class="epic-card-head green">
+        <div class="epoch-card">
+          <div class="epoch-card-head green">
             <span>Vital Signs &amp; Handoff</span>
             <span>${c.arrivalTime}</span>
           </div>
-          <div class="epic-card-body">
-            <div class="epic-vitals-row" style="margin-bottom:10px;">
-              ${c.chart.vitals.map((v) => `<div class="epic-vital ${v.abnormal ? 'abnormal' : ''}">${v.label}: ${v.val}${v.abnormal ? ' !' : ''}</div>`).join('')}
+          <div class="epoch-card-body">
+            <div class="epoch-vitals-row" style="margin-bottom:10px;">
+              ${c.chart.vitals.map((v) => `<div class="epoch-vital ${v.abnormal ? 'abnormal' : ''}">${v.label}: ${v.val}${v.abnormal ? ' !' : ''}</div>`).join('')}
             </div>
             <div><strong>Sign-Out:</strong> ${c.chart.signout}</div>
           </div>
         </div>
 
-        <div class="epic-card">
-          <div class="epic-card-head purple">
+        <div class="epoch-card">
+          <div class="epoch-card-head purple">
             <span>Selected Labs &amp; Pending</span>
             <span>Last 24h</span>
           </div>
-          <div class="epic-card-body">
-            <div class="epic-labs-list">
+          <div class="epoch-card-body">
+            <div class="epoch-labs-list">
               ${c.chart.labs
                 .map(
                   (l) => `
-                <div class="epic-lab ${l.flag}">
+                <div class="epoch-lab ${l.flag}">
                   <div style="font-size:11px; color:#456277;">${l.name}</div>
                   <div class="val">${l.val}${l.flag === 'high' || l.flag === 'low' ? ' !' : ''}</div>
                   <div style="font-size:10.5px; color:#647d8f;">Ref: ${l.ref}</div>
@@ -648,24 +648,24 @@
           </div>
         </div>
 
-        <div class="epic-card">
-          <div class="epic-card-head pink">
+        <div class="epoch-card">
+          <div class="epoch-card-head pink">
             <span>Medications &amp; MAR</span>
             <span>Active</span>
           </div>
-          <div class="epic-card-body">
+          <div class="epoch-card-body">
             <ul style="padding-left:18px; display:flex; flex-direction:column; gap:5px;">
               ${c.chart.meds.map((m) => `<li>${m}</li>`).join('')}
             </ul>
           </div>
         </div>
 
-        <div class="epic-card">
-          <div class="epic-card-head blue">
+        <div class="epoch-card">
+          <div class="epoch-card-head blue">
             <span>Clinical Notes &amp; Bedside Exam</span>
             <span>${c._bedsideExamined ? 'Examined ✓' : 'Not Examined'}</span>
           </div>
-          <div class="epic-card-body">
+          <div class="epoch-card-body">
             ${c.chart.notes.map((n) => `<p style="margin-bottom:6px;">${n}</p>`).join('')}
             ${
               c._bedsideExamined
@@ -679,12 +679,12 @@
 
         ${
           c.chart.ecg
-            ? `<div class="epic-card full-span">
-                 <div class="epic-card-head purple">
+            ? `<div class="epoch-card full-span">
+                 <div class="epoch-card-head purple">
                    <span>${c.chart.ecg.confirmed12Lead === false ? 'Single-Lead Telemetry (Screening Only)' : 'Formal 12-Lead EKG'}</span>
                    <span>${c.chart.ecg.confirmed12Lead === false ? 'No 12-Lead on File' : 'Resulted ✓'}</span>
                  </div>
-                 <div class="epic-card-body">
+                 <div class="epoch-card-body">
                    ${
                      c.chart.ecg.confirmed12Lead === false
                        ? `<p style="font-weight:700; color:#92400e; background:#fef3c7; padding:8px; border-radius:4px; margin-bottom:6px;">${c.chart.ecg.teleCaption}</p>
@@ -698,9 +698,9 @@
         }
         ${
           c._workupResults && c._workupResults.length > 0
-            ? `<div class="epic-card full-span">
-                 <div class="epic-card-head green"><span>Completed Diagnostic Workup</span><span>${c._workupResults.length} Result(s)</span></div>
-                 <div class="epic-card-body">
+            ? `<div class="epoch-card full-span">
+                 <div class="epoch-card-head green"><span>Completed Diagnostic Workup</span><span>${c._workupResults.length} Result(s)</span></div>
+                 <div class="epoch-card-body">
                    ${c._workupResults.map((res) => `<p style="margin-bottom:5px; font-weight:700; color:#0e5a40;">✓ ${res}</p>`).join('')}
                  </div>
                </div>`
@@ -780,7 +780,7 @@
         ? `<div class="orders-reply-strip done">✓ Replied to <strong>${c.sender}</strong> on Haikoo.</div>`
         : `<div class="orders-reply-strip">
              <span>💬 <strong>${c.sender}</strong> is waiting on a reply.</span>
-             <button class="epic-btn-secondary" id="btn-orders-reply-phone">Reply on Haikoo (F)</button>
+             <button class="epoch-btn-secondary" id="btn-orders-reply-phone">Reply on Haikoo (F)</button>
            </div>`;
 
       const bindReplyStrip = () => {
@@ -807,11 +807,11 @@
               </div>
             </div>
           </div>
-          <div class="epic-card" style="border-color:${borderColor};">
-            <div class="epic-card-head ${c._orderQuality === 'good' ? 'green' : 'pink'}">
+          <div class="epoch-card" style="border-color:${borderColor};">
+            <div class="epoch-card-head ${c._orderQuality === 'good' ? 'green' : 'pink'}">
               <span>${c._orderQuality === 'good' ? 'SUPPORTED BY CLINICAL DATA' : 'ATTENDING REVIEW'}</span>
             </div>
-            <div class="epic-card-body">
+            <div class="epoch-card-body">
               <p style="margin-bottom:8px;">${c._chosenFeedback}</p>
               <p style="color:#92400e; background:#fef3c7; padding:8px; border-radius:4px;"><strong>Pearl:</strong> ${c.teachingPearl}</p>
             </div>
@@ -838,12 +838,12 @@
         ${needsInd ? `<div class="indication-box" id="indication-box"><label>Enter / Select Clinical Indication for Order:</label><div class="indication-chips" id="indication-chips"></div></div>` : ''}
         <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-top:4px;">
           <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
-            <button class="epic-btn-primary" id="btn-sign-order" ${!selectedOpt || (needsInd && !this.selectedIndicationId) ? 'disabled' : ''}>
+            <button class="epoch-btn-primary" id="btn-sign-order" ${!selectedOpt || (needsInd && !this.selectedIndicationId) ? 'disabled' : ''}>
               Sign &amp; Execute Orders
             </button>
             <span style="font-size:12px; color:#476880;">${selectedOpt ? (needsInd && !this.selectedIndicationId ? 'Select a clinical indication above.' : 'Ready to sign.') : 'Choose the plan the patient data supports.'}</span>
           </div>
-          <button class="epic-btn-secondary" id="btn-orders-back-chart">← Back to Summary</button>
+          <button class="epoch-btn-secondary" id="btn-orders-back-chart">← Back to Summary</button>
         </div>
         ${replyStripHtml}
       `;
