@@ -431,7 +431,11 @@
         const missingChart = r.requiresChart && !c._chartInspected;
         const missingBedside = r.requiresBedside && !c._bedsideExamined;
         const missingWorkup = r.requiresWorkupId && !(c._workupStates && c._workupStates[r.requiresWorkupId] && c._workupStates[r.requiresWorkupId].status === 'done');
-        const locked = isTut && (missingChart || missingBedside || missingWorkup);
+        const blockedByWrongOrder = c._resolved && c._orderQuality !== 'good' && r.outcome === 'good';
+        const locked = blockedByWrongOrder || (isTut && (missingChart || missingBedside || missingWorkup));
+        const lockReason = blockedByWrongOrder
+          ? `Blocked — contradicts signed Epoch order (${c._chosenOrderTitle})`
+          : r.lockText;
         const isSel = !locked && this.selectedReplyId === r.id;
         if (isSel) selectedObj = r;
         const btn = document.createElement('button');
@@ -439,7 +443,7 @@
         btn.disabled = locked;
         btn.innerHTML = `
           ${r._justRevealedAha ? '<span class="aha-tag">💡 Recall</span>' : ''}${r.label}
-          ${locked ? `<span class="reply-lock-note">🔒 ${r.lockText}</span>` : ''}
+          ${locked ? `<span class="reply-lock-note">🔒 ${lockReason}</span>` : ''}
         `;
         btn.addEventListener('click', () => {
           window.NightAudio.playClick();

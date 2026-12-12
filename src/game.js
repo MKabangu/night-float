@@ -664,6 +664,9 @@
       c._chosenOrderTitle = orderOpt.title;
       c._chosenFeedback = feedback;
       c._orderQuality = quality;
+      if (quality === 'good' && c._isAhaCase) {
+        c._ahaReplyRevealed = true;
+      }
 
       this.adjustScores(cDelta, tDelta);
       if (quality === 'good') {
