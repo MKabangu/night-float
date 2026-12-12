@@ -1,4 +1,8 @@
 (function () {
+  // Each patient who gets a harmful order or reply lowers the highest
+  // Clinical Judgment score the player can reach by this many points.
+  const HARM_CAP_POINTS = 15;
+
   class NightFloatGame {
     constructor() {
       this.room = new window.CallRoom3D();
@@ -857,8 +861,18 @@
       }
     }
 
+    // Patients who got a harmful order or reply (each patient counts once)
+    getHarmedCases() {
+      return this.activeCases.filter((c) => c._orderQuality === 'bad' || c._pageOutcome === 'bad');
+    }
+
+    // The best Clinical Judgment score still possible this shift
+    getClinicalCap() {
+      return Math.max(0, 100 - HARM_CAP_POINTS * this.getHarmedCases().length);
+    }
+
     adjustScores(clinicalDelta, tensionDelta) {
-      this.clinicalScore = Math.max(0, Math.min(100, this.clinicalScore + clinicalDelta));
+      this.clinicalScore = Math.max(0, Math.min(this.getClinicalCap(), this.clinicalScore + clinicalDelta));
       this.tensionScore = Math.max(0, Math.min(100, this.tensionScore + tensionDelta));
     }
 

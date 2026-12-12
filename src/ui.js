@@ -1083,14 +1083,14 @@
       } else if (tScore > 55) {
         verdict = 'Good clinical instincts, though friction with nursing and seniors ran high. Lead with shared patient safety goals.';
       }
-      const reviewFirst = g.activeCases
-        .filter((c) => c._orderQuality === 'bad' || c._pageOutcome === 'bad')
+      const reviewFirst = g.getHarmedCases()
         .map((c) => c.patient.replace(/\s*\(.*\)/, ''));
       if (reviewFirst.length > 0 && cScore >= 65 && tScore <= 55) {
         verdict = 'You made good calls tonight, but not on every patient.';
       }
       if (reviewFirst.length > 0) {
         verdict += ` Review first: ${reviewFirst.join(', ')}.`;
+        verdict += ` After those calls, the most you could score for Clinical Judgment was ${g.getClinicalCap()}.`;
       }
       this.el.debriefSummary.textContent = verdict;
 
