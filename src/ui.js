@@ -5,9 +5,13 @@
       this.activeTab = 'worklist'; // 'worklist' | 'chart' | 'orders'
       this.phoneRaised = false;
       this.activePhoneThreadId = null;
+      this.selectedReplyId = null;
       this.selectedOrderId = null;
       this.selectedIndicationId = null;
       this.subtitleTimer = null;
+      this.pageBannerTimer = null;
+      this._bottomPageCaseId = null;
+      this._returnToWorkstation = false;
 
       this.cacheElements();
     }
@@ -76,10 +80,16 @@
         phoneTimerStrip: document.getElementById('phone-timer-strip'),
         phoneTimerSecs: document.getElementById('phone-timer-secs'),
         phoneReplyArea: document.getElementById('phone-reply-area'),
+        btnPhoneSend: document.getElementById('btn-phone-send'),
 
         wsModal: document.getElementById('workstation-modal'),
         wsClock: document.getElementById('ws-clock'),
         tabBadgeCount: document.getElementById('tab-badge-count'),
+        btnWsPages: document.getElementById('btn-ws-pages'),
+        globalAlerts: document.getElementById('global-alerts'),
+        bottomPageBanner: document.getElementById('bottom-page-banner'),
+        bpbHead: document.getElementById('bpb-head'),
+        bpbMsg: document.getElementById('bpb-msg'),
         sbAvatar: document.getElementById('sb-avatar'),
         sbName: document.getElementById('sb-name'),
         sbDemo: document.getElementById('sb-demo'),
@@ -132,6 +142,22 @@
       }, duration);
     }
 
+    showPageBanner(c, text) {
+      this._bottomPageCaseId = c.id;
+      this.el.bpbHead.textContent = `PAGE · ${c.sender.toUpperCase()} · TAP TO REPLY`;
+      this.el.bpbMsg.textContent = text;
+      this.el.bottomPageBanner.classList.remove('hidden');
+      if (this.pageBannerTimer) clearTimeout(this.pageBannerTimer);
+      this.pageBannerTimer = setTimeout(() => {
+        this.el.bottomPageBanner.classList.add('hidden');
+      }, 9500);
+    }
+
+    hidePageBanner() {
+      this.el.bottomPageBanner.classList.add('hidden');
+      if (this.pageBannerTimer) clearTimeout(this.pageBannerTimer);
+    }
+
     updateFatigueBlur() {
       if (!this.game.settings.energyEnabled) {
         document.documentElement.style.setProperty('--fatigue-blur', '0px');
@@ -158,7 +184,7 @@
       this.el.phoneTime.textContent = g.clockStr;
       this.el.hudMode.textContent = g.modeName.toUpperCase();
 
-      const openCases = g.activeCases.filter((c) => !c._resolved);
+      const openCases = g.activeCases.filter((c) => !(c._resolved && c._pageReplied));
       const unreadPages = g.activeCases.filter((c) => !c._pageReplied).length;
       const hasStat = g.activeCases.some((c) => !c._pageReplied && c.priority === 'STAT');
 
@@ -242,6 +268,10 @@
 
       this.renderMiniPhone(unreadPages);
       this.el.tabBadgeCount.textContent = openCases.length;
+      if (this.el.btnWsPages) {
+        this.el.btnWsPages.textContent = unreadPages > 0 ? `Pages (${unreadPages})` : 'Pages';
+        this.el.btnWsPages.classList.toggle('has-unread', unreadPages > 0);
+      }
     }
 
     renderMiniPhone(unreadCount) {
@@ -271,18 +301,29 @@
       });
     }
 
-    togglePhone(forceState) {
+    togglePhone(forceState, targetCaseId = null) {
       const next = typeof forceState === 'boolean' ? forceState : !this.phoneRaised;
       this.phoneRaised = next;
       window.NightAudio.playClick();
       if (next) {
+        this.hidePageBanner();
+        if (this.isWorkstationOpen()) {
+          this._returnToWorkstation = true;
+          this.el.wsModal.classList.add('hidden');
+        }
         this.el.phoneBackdrop.classList.remove('hidden');
         this.renderPhoneInbox();
-        if (this.activePhoneThreadId) {
-          this.openPhoneThread(this.activePhoneThreadId);
+        const openId = targetCaseId || this.activePhoneThreadId;
+        if (openId) {
+          this.openPhoneThread(openId);
         }
       } else {
         this.el.phoneBackdrop.classList.add('hidden');
+        if (this._returnToWorkstation) {
+          this._returnToWorkstation = false;
+          this.el.wsModal.classList.remove('hidden');
+          this.renderWorkstation();
+        }
       }
       this.updateHUD();
     }
@@ -319,6 +360,9 @@
     openPhoneThread(caseId) {
       const c = this.game.activeCases.find((x) => x.id === caseId);
       if (!c) return;
+      if (this.activePhoneThreadId !== caseId) {
+        this.selectedReplyId = null;
+      }
       this.activePhoneThreadId = caseId;
       this.el.phoneInboxView.classList.add('hidden');
       this.el.phoneThreadView.classList.remove('hidden');
@@ -358,11 +402,13 @@
 
       this.el.phoneReplyArea.innerHTML = '';
       if (c._pageReplied) {
+        this.el.btnPhoneSend.disabled = true;
+        this.el.btnPhoneSend.textContent = 'Reply Sent ✓';
         const doneNote = document.createElement('div');
         doneNote.style.cssText = 'font-size:12px; color:#047857; font-weight:700; text-align:center; padding:8px;';
         doneNote.textContent = c._resolved
           ? '✓ Page answered & Epoch Orders signed.'
-          : '✓ Page answered — open Epoch Tab 3 (Orders) to finalize.';
+          : '✓ Page answered — finalize orders in Epoch Tab 3.';
         this.el.phoneReplyArea.appendChild(doneNote);
         return;
       }
@@ -379,28 +425,42 @@
         this.el.phoneReplyArea.appendChild(qBtn);
       }
 
+      let selectedObj = null;
       c.pagerThread.replies.forEach((r) => {
         if (c._isAhaCase && !c._ahaReplyRevealed && r.outcome === 'good' && !r.alwaysVisible) return;
         const missingChart = r.requiresChart && !c._chartInspected;
         const missingBedside = r.requiresBedside && !c._bedsideExamined;
         const missingWorkup = r.requiresWorkupId && !(c._workupStates && c._workupStates[r.requiresWorkupId] && c._workupStates[r.requiresWorkupId].status === 'done');
         const locked = isTut && (missingChart || missingBedside || missingWorkup);
+        const isSel = !locked && this.selectedReplyId === r.id;
+        if (isSel) selectedObj = r;
         const btn = document.createElement('button');
-        btn.className = `phone-reply-option ${r._justRevealedAha ? 'aha-revealed' : ''}`;
+        btn.className = `phone-reply-option ${isSel ? 'selected' : ''} ${r._justRevealedAha ? 'aha-revealed' : ''}`;
         btn.disabled = locked;
         btn.innerHTML = `
           ${r._justRevealedAha ? '<span class="aha-tag">💡 Recall</span>' : ''}${r.label}
           ${locked ? `<span class="reply-lock-note">🔒 ${r.lockText}</span>` : ''}
         `;
         btn.addEventListener('click', () => {
-          this.game.replyToPage(c, r);
+          window.NightAudio.playClick();
+          this.selectedReplyId = r.id;
           this.openPhoneThread(c.id);
         });
         this.el.phoneReplyArea.appendChild(btn);
       });
+
+      this.el.btnPhoneSend.disabled = !selectedObj;
+      this.el.btnPhoneSend.textContent = selectedObj ? 'Send' : 'Select a reply above to Send';
+      this.el.btnPhoneSend.onclick = () => {
+        if (!selectedObj) return;
+        this.selectedReplyId = null;
+        this.game.replyToPage(c, selectedObj);
+        this.openPhoneThread(c.id);
+      };
     }
 
     openWorkstation(tab = 'worklist', caseId = null) {
+      this._returnToWorkstation = false;
       if (this.phoneRaised) this.togglePhone(false);
       if (caseId) {
         this.game.selectCase(caseId);
@@ -486,7 +546,15 @@
       g.activeCases.forEach((c) => {
         const tr = document.createElement('tr');
         const isSelected = g.selectedCase && g.selectedCase.id === c.id;
-        tr.className = `${isSelected ? 'selected' : ''} ${c._resolved ? 'resolved' : ''}`;
+        const bothDone = c._resolved && c._pageReplied;
+        const statusText = bothDone
+          ? '✓ Done'
+          : c._resolved
+            ? 'Reply Needed'
+            : c._pageReplied
+              ? 'Orders Needed'
+              : 'Open';
+        tr.className = `${isSelected ? 'selected' : ''} ${bothDone ? 'resolved' : ''}`;
         const prioClass = c.priority === 'STAT' ? 'stat' : c.priority === 'URGENT' ? 'urgent' : 'priority';
         tr.innerHTML = `
           <td><span class="prio-badge ${prioClass}">${c.priority}</span></td>
@@ -497,7 +565,7 @@
           <td style="font-weight:700; color:${c._bedsideExamined ? '#047857' : c.isTutorial && c.needsBedsideFirst ? '#b45309' : '#64748b'}">
             ${c._bedsideExamined ? '✓ Examined' : c.isTutorial && c.needsBedsideFirst ? 'Need Exam' : '—'}
           </td>
-          <td><span class="status-pill ${c._resolved ? 'done' : 'open'}">${c._resolved ? '✓ Signed' : 'Open'}</span></td>
+          <td><span class="status-pill ${bothDone ? 'done' : 'open'}">${statusText}</span></td>
         `;
         tr.addEventListener('click', () => {
           window.NightAudio.playClick();
@@ -704,17 +772,49 @@
         return;
       }
 
+      const replyStripHtml = c._pageReplied
+        ? `<div class="orders-reply-strip done">✓ Replied to <strong>${c.sender}</strong> on Haikoo.</div>`
+        : `<div class="orders-reply-strip">
+             <span>💬 <strong>${c.sender}</strong> is waiting on a reply.</span>
+             <button class="epic-btn-secondary" id="btn-orders-reply-phone">Reply on Haikoo (F)</button>
+           </div>`;
+
+      const bindReplyStrip = () => {
+        const replyBtn = document.getElementById('btn-orders-reply-phone');
+        if (replyBtn) {
+          replyBtn.addEventListener('click', () => {
+            this.selectedReplyId = null;
+            this.togglePhone(true, c.id);
+          });
+        }
+      };
+
       if (c._resolved) {
+        const badgeColor = c._orderQuality === 'good' ? '#047857' : c._orderQuality === 'mixed' ? '#b45309' : '#b71c1c';
+        const borderColor = c._orderQuality === 'good' ? '#10b981' : c._orderQuality === 'mixed' ? '#f59e0b' : '#ef4444';
+        const bgColor = c._orderQuality === 'good' ? '#ecfdf5' : c._orderQuality === 'mixed' ? '#fffbeb' : '#fef2f2';
         this.el.ordersContainer.innerHTML = `
-          <div class="epic-card">
-            <div class="epic-card-head green"><span>✓ Orders Signed for ${c.patient}</span></div>
-            <div class="epic-card-body">
-              <p style="margin-bottom:8px;"><strong>Executed Plan:</strong> ${c._chosenOrderTitle}</p>
-              <p style="margin-bottom:8px;">${c._chosenFeedback}</p>
-              <p style="color:#92400e; background:#fef3c7; padding:8px; border-radius:4px;"><strong>Attending Pearl:</strong> ${c.teachingPearl}</p>
+          <div class="order-choice selected" style="border-color:${borderColor}; background:${bgColor}; cursor:default;">
+            <div class="order-radio" style="border-color:${badgeColor}; background:${badgeColor};"></div>
+            <div style="flex:1;">
+              <div style="display:flex; justify-content:space-between; gap:8px; align-items:center;">
+                <div class="order-choice-title">${c._chosenOrderTitle}</div>
+                <span style="font-size:11.5px; font-weight:800; color:${badgeColor};">✓ signed</span>
+              </div>
             </div>
           </div>
+          <div class="epic-card" style="border-color:${borderColor};">
+            <div class="epic-card-head ${c._orderQuality === 'good' ? 'green' : 'pink'}">
+              <span>${c._orderQuality === 'good' ? 'SUPPORTED BY CLINICAL DATA' : 'ATTENDING REVIEW'}</span>
+            </div>
+            <div class="epic-card-body">
+              <p style="margin-bottom:8px;">${c._chosenFeedback}</p>
+              <p style="color:#92400e; background:#fef3c7; padding:8px; border-radius:4px;"><strong>Pearl:</strong> ${c.teachingPearl}</p>
+            </div>
+          </div>
+          ${replyStripHtml}
         `;
+        bindReplyStrip();
         return;
       }
 
@@ -732,13 +832,18 @@
         <div style="font-size:15px; font-weight:800; color:#133b56;">${isTut && workups.length > 0 ? 'Step 2 · ' : ''}${c.orderPlan.prompt}</div>
         <div class="order-options-list" id="order-options-list"></div>
         ${needsInd ? `<div class="indication-box" id="indication-box"><label>Enter / Select Clinical Indication for Order:</label><div class="indication-chips" id="indication-chips"></div></div>` : ''}
-        <div style="display:flex; justify-content:space-between; align-items:center; margin-top:6px;">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-top:4px;">
+          <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+            <button class="epic-btn-primary" id="btn-sign-order" ${!selectedOpt || (needsInd && !this.selectedIndicationId) ? 'disabled' : ''}>
+              Sign &amp; Execute Orders
+            </button>
+            <span style="font-size:12px; color:#476880;">${selectedOpt ? (needsInd && !this.selectedIndicationId ? 'Select a clinical indication above.' : 'Ready to sign.') : 'Choose the plan the patient data supports.'}</span>
+          </div>
           <button class="epic-btn-secondary" id="btn-orders-back-chart">← Back to Summary</button>
-          <button class="epic-btn-primary" id="btn-sign-order" ${!selectedOpt || (needsInd && !this.selectedIndicationId) ? 'disabled' : ''}>
-            Sign &amp; Execute Orders
-          </button>
         </div>
+        ${replyStripHtml}
       `;
+      bindReplyStrip();
 
       if (workups.length > 0) {
         const wuList = document.getElementById('workup-list');

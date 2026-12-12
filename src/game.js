@@ -110,6 +110,14 @@
 
       document.getElementById('phone-mini').addEventListener('click', () => this.ui.togglePhone(true));
       document.getElementById('pill-pages').addEventListener('click', () => this.ui.togglePhone(true));
+      document.getElementById('btn-ws-pages').addEventListener('click', () => {
+        const unread = this.activeCases.find((c) => !c._pageReplied);
+        this.ui.togglePhone(true, (unread && unread.id) || null);
+      });
+      document.getElementById('bottom-page-banner').addEventListener('click', () => {
+        this.ui.togglePhone(true, this.ui._bottomPageCaseId || null);
+      });
+      document.getElementById('hud-knock-banner').addEventListener('click', () => this.answerKnock());
       document.getElementById('pill-knock').addEventListener('click', () => this.answerKnock());
       document.getElementById('pill-bedside-door').addEventListener('click', () => this.leaveRoomForBedside());
       document.getElementById('pill-energy-drink').addEventListener('click', () => this.drinkEnergyDrink());
@@ -158,9 +166,7 @@
       });
       document.getElementById('btn-chart-to-phone').addEventListener('click', () => {
         if (!this.selectedCase) return;
-        this.ui.closeWorkstation();
-        this.ui.activePhoneThreadId = this.selectedCase.id;
-        this.ui.togglePhone(true);
+        this.ui.togglePhone(true, this.selectedCase.id);
       });
 
       // Bedside corridor return
@@ -328,6 +334,7 @@
       this.room.pitch = -0.06;
 
       this.ui.el.hud.classList.remove('hidden');
+      this.ui.el.globalAlerts.classList.remove('hidden');
       this.refresh3DMonitors();
       this.ui.updateHUD();
 
@@ -346,6 +353,8 @@
       this.ui.el.bedsideModal.classList.add('hidden');
       this.ui.el.pauseModal.classList.add('hidden');
       this.ui.el.hud.classList.add('hidden');
+      this.ui.el.globalAlerts.classList.add('hidden');
+      this.ui.hidePageBanner();
       this.energy = 100;
       this.ui.updateFatigueBlur();
       this.ui.el.alarmFlash.classList.add('hidden');
@@ -488,16 +497,15 @@
       if (!this.selectedCase) this.selectedCase = c;
 
       window.NightAudio.playPager(c.priority === 'STAT');
-      this.ui.toast(
-        `🚨 HAIKOO PAGE (${c.priority}) — ${c.sender}: ${c.issueShort}`,
-        c.priority === 'STAT' ? 'urgent' : 'warn'
-      );
+      this.ui.showSubtitle('Pager', c.priority === 'STAT' ? '*BEEP BEEP BEEP* (urgent page)' : '*beep beep* (new page)', 2400);
+      this.ui.showPageBanner(c, c.pagerThread.initialMessages[0].text);
 
       if (c.hasKnock && !this.pendingKnock) {
         setTimeout(() => {
           if (this.state === 'playing' && !c._resolved) {
             this.pendingKnock = c;
             window.NightAudio.playKnock();
+            this.ui.showSubtitle('Door', '*knock knock*', 2400);
             this.ui.updateHUD();
           }
         }, 2500);
@@ -657,15 +665,14 @@
       c._chosenFeedback = feedback;
       c._orderQuality = quality;
 
-      if (!c._pageReplied) {
-        c._pageReplied = true;
-        c._pageOutcome = quality;
-      }
-
       this.adjustScores(cDelta, tDelta);
       if (quality === 'good') {
         window.NightAudio.playSignSuccess();
-        this.ui.toast(`Signed Epoch orders for ${c.patient} ✓`);
+        this.ui.toast(
+          c._pageReplied
+            ? `Signed Epoch orders for ${c.patient} ✓`
+            : `Signed Epoch orders for ${c.patient} ✓ — remember to reply to ${c.sender} on Haikoo (F)`
+        );
       } else {
         window.NightAudio.playWarning();
         this.ui.toast(`Concern flagged on ${c.patient} — see Attending Note`, 'urgent');
@@ -691,7 +698,7 @@
 
     checkShiftCompletion() {
       const allSpawned = this.nextSpawnIndex >= this.allPool.length;
-      const allResolved = this.activeCases.length > 0 && this.activeCases.every((c) => c._resolved);
+      const allResolved = this.activeCases.length > 0 && this.activeCases.every((c) => c._resolved && c._pageReplied);
       if (allSpawned && allResolved) {
         setTimeout(() => {
           if (this.state === 'playing') {
@@ -700,6 +707,8 @@
             this.ui.closeWorkstation();
             this.ui.togglePhone(false);
             this.ui.el.bedsideModal.classList.add('hidden');
+            this.ui.el.globalAlerts.classList.add('hidden');
+            this.ui.hidePageBanner();
             this.energy = 100;
             this.ui.updateFatigueBlur();
             this.ui.el.alarmFlash.classList.add('hidden');
@@ -737,7 +746,7 @@
           target._nagCount += 1;
           target._messages.push({ from: 'incoming', time: this.clockStr, text: nagText });
           window.NightAudio.playNagChirp();
-          this.ui.toast(`🔔 RE-PAGE (${target.sender}): "${nagText}"`, 'urgent');
+          this.ui.showPageBanner(target, nagText);
           if (this.ui.phoneRaised && this.ui.activePhoneThreadId === target.id) {
             this.ui.openPhoneThread(target.id);
           }

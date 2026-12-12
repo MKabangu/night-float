@@ -136,20 +136,6 @@
       <div class="hud-status" id="hud-status">Sit at the desk to start the shift.</div>
     </div>
 
-    <!-- Top Center Alert / Timer / Knock -->
-    <div class="hud-top-center">
-      <div id="hud-knock-banner" class="hud-banner knock hidden">
-        <div class="banner-title">KNOCK AT THE DOOR</div>
-        <div class="banner-sub">Answer the door or press E</div>
-      </div>
-      <div id="hud-timer-banner" class="hud-banner urgent-timer hidden">
-        <div class="timer-sender" id="timer-sender">DR. VASQUEZ · PGY-3</div>
-        <div class="timer-clock" id="timer-clock">0:54</div>
-        <div class="timer-reason" id="timer-reason">Waiting on order</div>
-      </div>
-      <div id="hud-toast-stack" class="toast-stack"></div>
-    </div>
-
     <!-- Top Right Meters & Buttons -->
     <div class="hud-top-right">
       <div class="meter-group" id="meter-group-energy">
@@ -228,9 +214,29 @@
         <div class="phone-mini-list" id="phone-mini-list"></div>
       </div>
     </div>
+  </div>
 
-    <!-- Subtitles -->
+  <!-- ================= GLOBAL NOTIFICATIONS OVERLAY (VISIBLE OVER EPOCH) ================= -->
+  <div id="global-alerts" class="global-alerts hidden">
+    <div class="hud-top-center">
+      <button id="hud-knock-banner" class="hud-banner knock hidden">
+        <div class="banner-title">KNOCK AT THE DOOR</div>
+        <div class="banner-sub">Tap to Answer knock (E)</div>
+      </button>
+      <div id="hud-timer-banner" class="hud-banner urgent-timer hidden">
+        <div class="timer-sender" id="timer-sender">DR. VASQUEZ · PGY-3</div>
+        <div class="timer-clock" id="timer-clock">0:54</div>
+        <div class="timer-reason" id="timer-reason">Waiting on order</div>
+      </div>
+      <div id="hud-toast-stack" class="toast-stack"></div>
+    </div>
+
     <div id="subtitle-box" class="subtitle-box hidden"></div>
+
+    <button id="bottom-page-banner" class="bottom-page-banner hidden">
+      <div class="bpb-head" id="bpb-head">PAGE · RN PATEL · TAP TO REPLY</div>
+      <div class="bpb-msg" id="bpb-msg">Message preview...</div>
+    </button>
   </div>
 
   <!-- ================= RAISED HAIKOO SMARTPHONE (EPIC HAIKU PARODY) ================= -->
@@ -292,9 +298,9 @@
         <!-- Reply Options -->
         <div class="haiku-reply-area" id="phone-reply-area"></div>
 
-        <!-- Decorative Haiku Bottom Composer Bar -->
+        <!-- Haikoo Bottom Composer & Send Bar -->
         <div class="haiku-composer-bar">
-          <div class="haiku-fake-input">Select a response above...</div>
+          <button class="haiku-send-btn" id="btn-phone-send" disabled>Select a reply above to Send</button>
           <div class="haiku-composer-icons">
             <span class="hc-icon urgent-ex">!</span>
             <span class="hc-icon">🖼</span>
@@ -317,7 +323,8 @@
         </div>
         <div class="epic-topbar-right">
           <span class="epic-clock" id="ws-clock">11:19 PM</span>
-          <span class="epic-badge-pill">Pending: <strong id="tab-badge-count">0</strong></span>
+          <span class="epic-badge-pill">Open: <strong id="tab-badge-count">0</strong></span>
+          <button class="epic-pages-btn" id="btn-ws-pages">Pages (0)</button>
           <button class="epic-close-btn" id="btn-ws-close">Close (Esc)</button>
         </div>
       </div>
