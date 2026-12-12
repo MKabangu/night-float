@@ -1031,6 +1031,30 @@
         });
     }
 
+    // Works out what to show for one case at the end of the shift:
+    // what happened to the patient, and why.
+    getCaseReview(c) {
+      // If steps were skipped, don't praise the player for doing them
+      const why = c._skippedSteps
+        ? `Right plan, but you signed it without ${c._skippedSteps} first. It worked out this time.`
+        : (c._chosenFeedback || '').replace(/^Attending Note:\s*/, '');
+      const goodOrders = c._orderQuality === 'good';
+
+      // Right orders, but the message sent to the team caused harm first
+      if (goodOrders && c._pageOutcome === 'bad') {
+        return {
+          happened: c._replyResponse,
+          why: 'Your signed orders were right, but your Haikoo reply told the team to do something else.'
+        };
+      }
+
+      return {
+        happened: c._patientOutcome || '',
+        why,
+        replyNote: c._pageOutcome && c._pageOutcome !== 'good' ? c._replyNote : ''
+      };
+    }
+
     showDebrief() {
       const g = this.game;
       const total = g.activeCases.length;
@@ -1059,11 +1083,21 @@
       } else if (tScore > 55) {
         verdict = 'Good clinical instincts, though friction with nursing and seniors ran high. Lead with shared patient safety goals.';
       }
+      const reviewFirst = g.activeCases
+        .filter((c) => c._orderQuality === 'bad' || c._pageOutcome === 'bad')
+        .map((c) => c.patient.replace(/\s*\(.*\)/, ''));
+      if (reviewFirst.length > 0 && cScore >= 65 && tScore <= 55) {
+        verdict = 'You made good calls tonight, but not on every patient.';
+      }
+      if (reviewFirst.length > 0) {
+        verdict += ` Review first: ${reviewFirst.join(', ')}.`;
+      }
       this.el.debriefSummary.textContent = verdict;
 
       this.el.debriefCases.innerHTML = '';
       g.activeCases.forEach((c) => {
         const cls = c._orderQuality === 'good' && c._pageOutcome !== 'bad' ? 'good' : c._orderQuality === 'bad' || c._pageOutcome === 'bad' ? 'bad' : 'mixed';
+        const review = this.getCaseReview(c);
         const card = document.createElement('div');
         card.className = `debrief-case-card ${cls}`;
         card.innerHTML = `
@@ -1074,6 +1108,9 @@
           <div style="font-size:12.5px; color:var(--text-secondary); margin-bottom:6px;">
             Your plan: ${c._chosenOrderTitle || 'Unresolved'}
           </div>
+          <div class="debrief-line"><strong>What happened:</strong> ${review.happened}</div>
+          <div class="debrief-line"><strong>Why:</strong> ${review.why}</div>
+          ${review.replyNote ? `<div class="debrief-line"><strong>Your reply:</strong> ${review.replyNote}</div>` : ''}
           <div style="font-size:12.5px; color:var(--amber);">
             <strong>Pearl:</strong> ${c.teachingPearl}
           </div>

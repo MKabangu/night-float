@@ -2198,3 +2198,109 @@ kbd {
     top: 46px;
   }
 }
+
+/* End-of-shift review: what happened to the patient, and why */
+.debrief-line {
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--text-primary);
+  margin-bottom: 6px;
+}
+
+/* ================= KEEP ALERTS OFF THE CHART AND PHONE =================
+   While the chart or phone is open, leave an empty strip above it for the
+   knock and countdown alerts, and one below it for new pages.
+   Change these two numbers to resize the strips. */
+:root {
+  --alert-strip-top: 56px;
+  --alert-strip-bottom: 72px;
+}
+
+#workstation-modal,
+#phone-raised-backdrop {
+  padding: var(--alert-strip-top) 12px var(--alert-strip-bottom);
+}
+#workstation-modal .epic-shell {
+  height: 100%;
+}
+#phone-raised-backdrop .haiku-device {
+  max-height: 100%;
+}
+
+/* Shrink the alerts to one line so they fit in the top strip */
+body:has(#workstation-modal:not(.hidden), #phone-raised-backdrop:not(.hidden)) .hud-top-center {
+  top: 9px;
+  left: 2vw;
+  width: 96vw;
+  transform: none;
+  flex-direction: row;
+  justify-content: center;
+}
+body:has(#workstation-modal:not(.hidden), #phone-raised-backdrop:not(.hidden)) .hud-banner {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 38px;
+  padding: 0 14px;
+  min-width: 0;
+  white-space: nowrap;
+}
+body:has(#workstation-modal:not(.hidden), #phone-raised-backdrop:not(.hidden)) .hud-banner.hidden {
+  display: none;
+}
+body:has(#workstation-modal:not(.hidden), #phone-raised-backdrop:not(.hidden)) .hud-banner.knock {
+  flex-shrink: 0;
+}
+body:has(#workstation-modal:not(.hidden), #phone-raised-backdrop:not(.hidden)) .timer-sender {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+body:has(#workstation-modal:not(.hidden), #phone-raised-backdrop:not(.hidden)) .timer-reason {
+  display: none;
+}
+
+/* Short messages use the bottom strip. Show only the newest one. */
+body:has(#workstation-modal:not(.hidden), #phone-raised-backdrop:not(.hidden)) .toast-stack {
+  position: fixed;
+  left: 50%;
+  bottom: 10px;
+  transform: translateX(-50%);
+  width: min(760px, 94vw);
+  z-index: 2;
+}
+body:has(#workstation-modal:not(.hidden), #phone-raised-backdrop:not(.hidden)) .toast-item:not(:last-child) {
+  display: none;
+}
+body:has(#workstation-modal:not(.hidden), #phone-raised-backdrop:not(.hidden)) .toast-item {
+  max-width: 100%;
+}
+body:has(#workstation-modal:not(.hidden), #phone-raised-backdrop:not(.hidden)) .subtitle-box {
+  bottom: 14px;
+}
+body:has(#workstation-modal:not(.hidden), #phone-raised-backdrop:not(.hidden)) .bottom-page-banner {
+  bottom: 8px;
+}
+body:has(#workstation-modal:not(.hidden), #phone-raised-backdrop:not(.hidden)) .bpb-msg {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+@media (max-width: 768px) {
+  :root {
+    --alert-strip-bottom: 84px;
+  }
+  #workstation-modal,
+  #phone-raised-backdrop {
+    padding: var(--alert-strip-top) 0 var(--alert-strip-bottom);
+  }
+  #phone-raised-backdrop .haiku-device {
+    height: 100%;
+  }
+  body:has(#workstation-modal:not(.hidden), #phone-raised-backdrop:not(.hidden)) .global-alerts .hud-top-center {
+    top: 9px;
+  }
+  body:has(#workstation-modal:not(.hidden), #phone-raised-backdrop:not(.hidden)) .banner-sub {
+    display: none;
+  }
+}

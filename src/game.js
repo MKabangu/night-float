@@ -592,6 +592,9 @@
 
       c._pageReplied = true;
       c._pageOutcome = outcome;
+      // Saved for the case review at the end of the shift
+      c._replyResponse = respText;
+      c._replyNote = logNote;
       c._messages.push({
         from: 'outgoing',
         time: this.clockStr,
@@ -657,12 +660,14 @@
             missingBedside ? 'examining the patient at bedside' : ''
           ].filter(Boolean).join(' and ');
           feedback += ` (Safety check: you signed these orders without ${gaps} first.)`;
+          c._skippedSteps = gaps;
         }
       }
 
       c._resolved = true;
       c._chosenOrderTitle = orderOpt.title;
       c._chosenFeedback = feedback;
+      c._patientOutcome = orderOpt.patientOutcome;
       c._orderQuality = quality;
       if (quality === 'good' && c._isAhaCase) {
         c._ahaReplyRevealed = true;

@@ -81,7 +81,7 @@
             requiresWorkupId: 'wu_ekg_412b',
             requiresBedside: false,
             lockText: 'Inspect Epoch Summary & complete STAT 12-Lead EKG order first',
-            label: '"Checked 412B—pain-free, 12-lead EKG shows unchanged LVH, baseline Cr 1.9, and 3-hr trop is due in 25 min. Let’s wait for the delta before paging Cards."',
+            label: '"12-lead is unchanged and he’s pain-free. I’d like to see the 3-hr trop before we page Cards."',
             outcome: 'good',
             clinicalDelta: 2,
             tensionDelta: -2,
@@ -92,7 +92,7 @@
             id: 'reply_obey_blind',
             requiresChart: false,
             requiresBedside: false,
-            label: '"Sounds good—I’ll place the Cardiology consult and page the fellow now."',
+            label: '"Agreed. With a positive trop and CKD, I’d rather be early than late. Placing the consult and paging the fellow now."',
             outcome: 'bad',
             clinicalDelta: -10,
             tensionDelta: 16,
@@ -131,7 +131,7 @@
         options: [
           {
             id: 'ord_wait_reassess',
-            title: 'Hold Cardiology Consult · Follow 3-hr Troponin & Monitor Telemetry',
+            title: 'Hold Cardiology Consult + Follow 3-hr Troponin + Telemetry',
             desc: 'Allow 11:45 PM troponin to result after confirming unchanged 12-lead EKG.',
             quality: 'good',
             clinicalDelta: 4,
@@ -139,28 +139,31 @@
             needsIndication: false,
             requiresBedside: false,
             requiresWorkupId: 'wu_ekg_412b',
+            patientOutcome: 'The 3-hour troponin came back flat at 0.06. He slept through the night with no chest pain.',
             feedback: 'Attending Note: Textbook PGY-1 judgment. You verified a formal 12-lead EKG instead of relying on telemetry, and waited for the 3-hr delta in CKD3b.'
           },
           {
             id: 'ord_cards_now',
-            title: 'Place Inpatient Cardiology Consult STAT',
+            title: 'Inpatient Cardiology Consult STAT + Telemetry + NPO for Possible Cath',
             desc: 'Consult Cardiology overnight for troponin 0.06.',
             quality: 'bad',
             clinicalDelta: -12,
             tensionDelta: 14,
             needsIndication: true,
             requiresBedside: false,
+            patientOutcome: 'The fellow came in at midnight, saw a pain-free patient and asked for the second troponin. It was flat. He skipped breakfast for a cath he never needed.',
             feedback: 'Attending Note: Consulting Cardiology before a second troponin returns in a stable, pain-free patient bypasses basic intern workup.'
           },
           {
             id: 'ord_heparin',
-            title: 'Start Full-Dose Heparin Drip + Cardiology Consult',
+            title: 'Heparin Drip (ACS Protocol) + Cardiology Consult',
             desc: 'Treat empirically as NSTEMI right now.',
             quality: 'bad',
             clinicalDelta: -18,
             tensionDelta: 16,
             needsIndication: false,
             requiresBedside: false,
+            patientOutcome: 'The second troponin was flat, but he was already on full-dose heparin. He bled around his IV site before the day team stopped the drip.',
             feedback: 'Attending Note: Starting therapeutic anticoagulation without ACS symptoms, ECG changes, or rising troponin adds major bleeding risk.'
           }
         ],
@@ -203,14 +206,14 @@
         choices: [
           {
             id: 'knock_check_first',
-            label: '"Let me check her chart, allergies, and walk down to examine her belly first—I don’t want to radiate her or write \'pain\' if it’s opioid constipation."',
+            label: '"Let me go examine her first. I’d rather not send ‘pain’ to Radiology."',
             clinicalDelta: 3,
             tensionDelta: 0,
             subtitle: 'Dr. Vasquez: "Fine, go examine her and check her last BM. Don’t take forever."'
           },
           {
             id: 'knock_yes_boss',
-            label: '"Got it, I’ll fire off the CT with \'pain\' right now."',
+            label: '"Got it. I’ll put the CT in now with ‘pain’ so Radiology protocols it and you can get back to the ED."',
             clinicalDelta: -8,
             tensionDelta: 8,
             subtitle: 'Dr. Vasquez: "Cool, appreciate it." (Radiology protocol desk is going to hate that...)'
@@ -267,18 +270,18 @@
             requiresChart: true,
             requiresBedside: true,
             lockText: 'Requires Epoch Summary AND Bedside Exam (leave room [E]) first',
-            label: '"Examined 408A—abdomen is soft/non-peritoneal with LLQ stool fullness, normal labs, no BM x4d on oxycodone, plus IV contrast allergy. Holding CT and starting bowel regimen."',
+            label: '"Examined her. Her belly is soft, and I think this is constipation from the oxycodone. Holding the CT and starting a bowel regimen."',
             outcome: 'good',
             clinicalDelta: 4,
             tensionDelta: -2,
-            responseMsg: 'Senior: "Whoa, didn’t see the 4 days without a BM or the contrast allergy. Good catch—hold the CT."',
+            responseMsg: 'Senior: "Fair. I missed the opioids with no bowel regimen, and the contrast allergy too. Hold the CT."',
             logNote: 'Examined patient at bedside and prevented unnecessary CT w/ contrast in contrast-allergic patient with opioid constipation.'
           },
           {
             id: 'reply_ct_pain',
             requiresChart: false,
             requiresBedside: false,
-            label: '"Ordered CT Abdomen/Pelvis w/ contrast with \'pain\' as the indication so it gets protocolled quickly."',
+            label: '"CT Abdomen/Pelvis with contrast is in. I put ‘pain’ as the indication so it gets protocolled fast and we have an answer before rounds."',
             outcome: 'bad',
             clinicalDelta: -14,
             tensionDelta: 18,
@@ -289,7 +292,7 @@
             id: 'reply_ct_noncon',
             requiresChart: false,
             requiresBedside: false,
-            label: '"Switched to non-contrast CT Abdomen/Pelvis given her contrast allergy—ordering now."',
+            label: '"She has a contrast allergy, so I switched it to a non-contrast CT Abdomen/Pelvis. It’s quick, and it would still show an obstruction."',
             outcome: 'mixed',
             clinicalDelta: -6,
             tensionDelta: 6,
@@ -303,24 +306,26 @@
         options: [
           {
             id: 'ord_bowel_regimen',
-            title: 'Defer CT · Start PEG 3350 + Senna + Strict Return Precautions',
+            title: 'Defer CT + Start PEG 3350 and Senna + Recheck Belly Overnight',
             desc: 'Address constipation after bedside abdominal exam confirms soft/non-peritoneal belly.',
             quality: 'good',
             clinicalDelta: 5,
             tensionDelta: -2,
             needsIndication: false,
             requiresBedside: true,
+            patientOutcome: 'She had a large bowel movement at 5 AM and her cramps went away. She never needed the scan.',
             feedback: 'Attending Note: Outstanding intern work. You physically examined the belly, caught the missing bowel regimen, normal labs, and contrast allergy before firing a useless scan.'
           },
           {
             id: 'ord_ct_contrast',
-            title: 'CT Abdomen/Pelvis WITH IV Contrast',
+            title: 'CT Abdomen/Pelvis with IV Contrast + NPO Until Read',
             desc: 'Proceed with contrasted CT scan.',
             quality: 'bad',
             clinicalDelta: -15,
             tensionDelta: 16,
             needsIndication: true,
             requiresBedside: false,
+            patientOutcome: 'She broke out in hives after the contrast. The CT showed stool, and she was still constipated in the morning.',
             feedback: 'Attending Note: Unindicated CT with IV contrast in a patient with a contrast allergy and uncomplicated constipation.'
           },
           {
@@ -332,17 +337,19 @@
             tensionDelta: 4,
             needsIndication: true,
             requiresBedside: false,
+            patientOutcome: 'The X-ray showed stool. She got more oxycodone and still no bowel regimen, so her cramps were worse by morning.',
             feedback: 'Attending Note: KUB rarely changes management for straightforward constipation and never replaces a bedside exam.'
           },
           {
             id: 'ord_ct_noncon',
-            title: 'CT Abdomen/Pelvis WITHOUT Contrast (Given Contrast Allergy)',
+            title: 'CT Abdomen/Pelvis without Contrast (Contrast Allergy)',
             desc: 'Avoid contrast allergy while evaluating abdominal pain.',
             quality: 'mixed',
             clinicalDelta: -8,
             tensionDelta: 8,
             needsIndication: true,
             requiresBedside: false,
+            patientOutcome: 'The CT showed a colon full of stool. She waited hours for a scan when a bowel regimen would have helped her sooner.',
             feedback: 'Attending Note: Avoiding contrast was smart, but she had no fever/peritoneal signs/leukocytosis—just 4 days without a bowel movement on oxycodone.'
           }
         ],
@@ -432,7 +439,7 @@
             requiresBedside: true,
             requiresWorkupId: 'wu_ekg_415a',
             lockText: 'Complete STAT 12-Lead EKG + Bedside Exam (leave room [E]) first',
-            label: '"Evaluated 415A—NC was off (SpO2 88%), bladder 780 mL, and 12-lead EKG shows QTc 498 ms. Holding sedatives; keep on 2L NC & straight-cath now."',
+            label: '"Went to see him. He’s hypoxic and retaining urine, and his QTc is long. Fixing those first, no sedatives."',
             outcome: 'good',
             clinicalDelta: 5,
             tensionDelta: -3,
@@ -443,7 +450,7 @@
             id: 'reply_give_haldol',
             requiresChart: false,
             requiresBedside: false,
-            label: '"Ordered Haldol 5 mg IM + Ativan 1 mg IV PRN so he rests tonight."',
+            label: '"Thanks for calling. I don’t want him losing that IV and missing his cefepime. Haldol 5 mg IM and Ativan 1 mg IV PRN are in."',
             outcome: 'bad',
             clinicalDelta: -24,
             tensionDelta: 20,
@@ -454,7 +461,7 @@
             id: 'reply_lowdose_haldol',
             requiresChart: false,
             requiresBedside: false,
-            label: '"Let’s give a small dose—Haldol 0.5 mg IV once—and recheck vitals in an hour."',
+            label: '"Let’s go gentle at his age. Haldol 0.5 mg IV once, recheck vitals in an hour, and page me if he’s no better."',
             outcome: 'bad',
             clinicalDelta: -16,
             tensionDelta: 12,
@@ -481,7 +488,7 @@
         options: [
           {
             id: 'ord_o2_bladder',
-            title: 'Supplemental O2 (SpO2 ≥ 92%) + Bladder Scan / Straight Cath + Non-Pharm Reorientation',
+            title: 'Supplemental O2 + Straight Cath + Reorientation + Hold Sedatives',
             desc: 'Address reversible hypoxia and urinary retention.',
             quality: 'good',
             clinicalDelta: 5,
@@ -489,28 +496,31 @@
             needsIndication: false,
             requiresBedside: true,
             requiresWorkupId: 'wu_ekg_415a',
+            patientOutcome: 'His SpO2 came up to 95% and the cath drained 780 mL. He was calm within the hour and slept without any sedatives.',
             feedback: 'Attending Note: Textbook delirium workup. Leaving the room caught hypoxia & retention, and the formal 12-lead EKG confirmed QTc 498 ms.'
           },
           {
             id: 'ord_ativan',
-            title: 'Lorazepam (Ativan) 1 mg IV x1 PRN Agitation',
+            title: 'Lorazepam (Ativan) 1 mg IV x1 + Continuous Pulse Oximetry',
             desc: 'Calm patient down.',
             quality: 'bad',
             clinicalDelta: -20,
             tensionDelta: 15,
             needsIndication: false,
             requiresBedside: false,
+            patientOutcome: 'He stopped pulling at his IV because he was barely breathing. A rapid response was called for an SpO2 of 79%.',
             feedback: 'Attending Note: Benzodiazepines worsen delirium and cause respiratory arrest in hypoxic elderly patients.'
           },
           {
             id: 'ord_haldol_5',
-            title: 'Haloperidol (Haldol) 5 mg IM STAT',
+            title: 'Haloperidol (Haldol) 5 mg IM x1 + Repeat EKG in the Morning',
             desc: 'Antipsychotic for acute agitation.',
             quality: 'bad',
             clinicalDelta: -20,
             tensionDelta: 15,
             needsIndication: false,
             requiresBedside: false,
+            patientOutcome: 'His QTc stretched to 540 ms and telemetry caught runs of NSVT. He was still hypoxic, and his bladder was still full.',
             feedback: 'Attending Note: 5 mg IM Haldol with QTc 498 ms and unaddressed hypoxia/retention is dangerous.'
           },
           {
@@ -522,6 +532,7 @@
             tensionDelta: 10,
             needsIndication: false,
             requiresBedside: false,
+            patientOutcome: 'He fought the restraints for an hour while his SpO2 stayed at 88%. The nurse found 780 mL in his bladder at the next check.',
             feedback: 'Attending Note: Restraints and sedatives do not treat hypoxia (SpO2 88%) or 780 mL urinary retention.'
           }
         ],
@@ -606,7 +617,7 @@
             requiresChart: true,
             requiresBedside: true,
             lockText: 'Inspect Epoch Summary AND examine patient at bedside (leave room [E]) first',
-            label: '"Evaluated 403A—warm shock, fluid-tolerant. Start LR 30 mL/kg bolus, draw STAT lactate & blood cultures x2; I’m broadening abx and notifying Senior/ICU."',
+            label: '"Just saw her. This is septic shock. Lactate and cultures now, LR 30 mL/kg wide open, and I’m calling the ICU."',
             outcome: 'good',
             clinicalDelta: 6,
             tensionDelta: -2,
@@ -617,7 +628,7 @@
             id: 'reply_hold_lisinopril',
             requiresChart: false,
             requiresBedside: false,
-            label: '"Hold her morning lisinopril, give 250 mL NS bolus, and recheck BP in 2 hours."',
+            label: '"Agree, hold the morning lisinopril. Give 250 mL of NS so we don’t flood her lungs with that pneumonia, and recheck her BP in 2 hours."',
             outcome: 'bad',
             clinicalDelta: -24,
             tensionDelta: 18,
@@ -628,7 +639,7 @@
             id: 'reply_tylenol_500',
             requiresChart: false,
             requiresBedside: false,
-            label: '"Give Acetaminophen 650 mg PO for fever and 500 mL NS over 2 hours; page me if MAP < 60."',
+            label: '"The fever is probably driving her heart rate. Acetaminophen 650 mg PO, 500 mL NS over 2 hours, and page me if her MAP drops below 60."',
             outcome: 'bad',
             clinicalDelta: -18,
             tensionDelta: 14,
@@ -666,35 +677,38 @@
         options: [
           {
             id: 'ord_sepsis_full',
-            title: 'LR 30 mL/kg Bolus + Broaden Abx (Vanc/Cefepime) + Hold Lisinopril + Escalate to Senior/ICU',
+            title: 'LR 30 mL/kg + Vanc/Cefepime + Hold Lisinopril + Call ICU',
             desc: 'Full sepsis resuscitation after bedside volume assessment.',
             quality: 'good',
             clinicalDelta: 6,
             tensionDelta: -2,
             needsIndication: false,
             requiresBedside: true,
+            patientOutcome: 'Her MAP came up to 68 with fluids, and the ICU took her for close monitoring. She was awake and talking by morning.',
             feedback: 'Attending Note: Rapid bedside evaluation confirmed fluid-tolerant septic shock. Early bundle & escalation save lives.'
           },
           {
             id: 'ord_250_bolus',
-            title: 'Hold AM Lisinopril + 250 mL NS Bolus + Routine AM Labs',
+            title: 'Hold Lisinopril + 250 mL NS Bolus + Recheck BP in 2 Hours + AM Labs',
             desc: 'Conservative fluid challenge.',
             quality: 'bad',
             clinicalDelta: -20,
             tensionDelta: 15,
             needsIndication: false,
             requiresBedside: false,
+            patientOutcome: 'Her BP was 68/40 at the recheck with a lactate of 5.4. She went to the ICU on pressors two hours later than she should have.',
             feedback: 'Attending Note: MAP 61 with fever, tachycardia, AKI, and lethargy is septic shock—250 mL and waiting is unsafe.'
           },
           {
             id: 'ord_midodrine',
-            title: 'Start Midodrine 5 mg PO TID + 500 mL NS Bolus',
+            title: 'Midodrine 5 mg PO TID + 500 mL NS Bolus + Acetaminophen for Fever',
             desc: 'Oral vasopressor support.',
             quality: 'bad',
             clinicalDelta: -18,
             tensionDelta: 14,
             needsIndication: false,
             requiresBedside: false,
+            patientOutcome: 'She was too sleepy to swallow the pills. Her BP kept falling, and a rapid response sent her to the ICU for pressors.',
             feedback: 'Attending Note: Oral midodrine is inappropriate for acute septic shock with encephalopathy.'
           }
         ],
@@ -780,7 +794,7 @@
             requiresWorkupId: 'wu_ekg_419b',
             requiresBedside: false,
             lockText: 'Order & review STAT 12-Lead EKG in Epoch first!',
-            label: '"12-lead EKG shows peaked T waves & wide QRS—cannot wait until morning. Give Calcium Gluconate 1–2 g IV STAT, Insulin 5U IV + D50, Albuterol neb; paging Nephro for HD."',
+            label: '"The 12-lead already shows changes, so this can’t wait. Calcium now, then insulin and D50, and I’m paging Nephro for dialysis."',
             outcome: 'good',
             clinicalDelta: 6,
             tensionDelta: -2,
@@ -791,7 +805,7 @@
             id: 'reply_oral_binder',
             requiresChart: false,
             requiresBedside: false,
-            label: '"Ordered Lokelma 10 g PO now and repeat BMP at 6 AM; keep on telemetry."',
+            label: '"Let’s not wait for morning. Give Lokelma 10 g PO now, keep him on telemetry, and repeat the BMP at 6 AM so Nephro has it for dialysis planning."',
             outcome: 'bad',
             clinicalDelta: -26,
             tensionDelta: 20,
@@ -802,7 +816,7 @@
             id: 'reply_lasix_only',
             requiresChart: false,
             requiresBedside: false,
-            label: '"Give Furosemide 40 mg IV once and Lokelma 10 g PO; recheck K+ in 4 hours."',
+            label: '"Give furosemide 40 mg IV and Lokelma 10 g PO now, then recheck the potassium in 4 hours. Page me if it’s above 6.5."',
             outcome: 'bad',
             clinicalDelta: -22,
             tensionDelta: 16,
@@ -829,7 +843,7 @@
         options: [
           {
             id: 'ord_hyperk_bundle',
-            title: 'Calcium Gluconate 1–2 g IV + Regular Insulin 5U IV + D50W + Albuterol Neb + Page Nephrology (HD)',
+            title: 'Calcium Gluconate + Insulin 5U/D50 + Albuterol + Nephrology for HD',
             desc: 'Stabilize myocardium, shift K+, arrange dialysis.',
             quality: 'good',
             clinicalDelta: 6,
@@ -837,28 +851,31 @@
             needsIndication: false,
             requiresBedside: false,
             requiresWorkupId: 'wu_ekg_419b',
+            patientOutcome: 'His QRS narrowed within minutes of the calcium. Nephrology dialyzed him before sunrise.',
             feedback: 'Attending Note: Spot-on! You obtained a formal 12-lead EKG to verify conduction changes, then gave IV Calcium + renal-dose insulin (5U) + HD.'
           },
           {
             id: 'ord_lokelma_only',
-            title: 'Lokelma 10 g PO x1 + Regular Insulin 5U IV + D50W + Repeat BMP in 2 Hours',
+            title: 'Lokelma 10 g PO + Insulin 5U IV + D50W + Telemetry + Repeat BMP in 2 Hours',
             desc: 'Shift and bind potassium.',
             quality: 'bad',
             clinicalDelta: -16,
             tensionDelta: 12,
             needsIndication: false,
             requiresBedside: false,
+            patientOutcome: 'His QRS kept widening before the insulin took effect. He coded, got calcium during the code, and went to the ICU.',
             feedback: 'Attending Note: Shifting K+ without IV Calcium Gluconate leaves the myocardium unprotected when peaked T waves/widened QRS are present, and HD is still needed for ESRD.'
           },
           {
             id: 'ord_insulin_no_ca',
-            title: 'Regular Insulin 10U IV + D50W + Furosemide 40 mg IV',
+            title: 'Insulin 10U IV + D50W + Albuterol + Furosemide 40 mg IV + Repeat BMP',
             desc: 'Shift and diurese potassium.',
             quality: 'mixed',
             clinicalDelta: -10,
             tensionDelta: 8,
             needsIndication: false,
             requiresBedside: false,
+            patientOutcome: 'He made no urine with the furosemide, and his glucose fell to 41 at 3 AM. His EKG changes were still there when Nephrology arrived.',
             feedback: 'Attending Note: Missing Calcium Gluconate leaves the myocardium unprotected, Furosemide fails in anuric ESRD, and 10U insulin risks severe hypoglycemia in ESRD.'
           }
         ],
@@ -938,7 +955,7 @@
             requiresChart: true,
             requiresBedside: false,
             lockText: 'Inspect Epoch Summary (DM type & glucose) first',
-            label: '"Keep him on basal insulin since he’s Type 1 DM—hold mealtime Lispro, give 80% Lantus (20 units), start D5 1/2NS, and check q4h POC BG."',
+            label: '"He’s Type 1, so he still needs basal. Give 20 units of Lantus, hold the mealtime Lispro, and run D5 1/2NS."',
             outcome: 'good',
             clinicalDelta: 5,
             tensionDelta: -2,
@@ -949,7 +966,7 @@
             id: 'reply_hold_all',
             requiresChart: false,
             requiresBedside: false,
-            label: '"Hold all his insulin including Lantus while NPO after midnight and check q4h POC BG."',
+            label: '"Good thinking, I don’t want him going low before the OR. Hold all his insulin, including the Lantus, and check a glucose every 4 hours."',
             outcome: 'bad',
             clinicalDelta: -20,
             tensionDelta: 14,
@@ -960,7 +977,7 @@
             id: 'reply_lispro_scale_only',
             requiresChart: false,
             requiresBedside: false,
-            label: '"Hold Lantus tonight and just cover with Lispro correctional sliding scale if BG > 200."',
+            label: '"Hold the Lantus tonight since he won’t be eating. We’ll cover him with the Lispro correction scale if he goes over 200."',
             outcome: 'bad',
             clinicalDelta: -16,
             tensionDelta: 10,
@@ -974,35 +991,38 @@
         options: [
           {
             id: 'ord_basal_d5',
-            title: 'Lantus 20 units (~80% Basal) + Hold Mealtime Lispro + D5 1/2NS + q4h POC BG',
+            title: 'Lantus 20 units + Hold Mealtime Lispro + D5 1/2NS + q4h Glucose',
             desc: 'Prevents ketogenesis while protecting against hypoglycemia while NPO.',
             quality: 'good',
             clinicalDelta: 5,
             tensionDelta: -2,
             needsIndication: false,
             requiresBedside: false,
+            patientOutcome: 'His glucose stayed between 130 and 180 overnight. He went to the OR on time.',
             feedback: 'Attending Note: Type 1 diabetics ALWAYS need basal insulin, even when NPO.'
           },
           {
             id: 'ord_hold_everything',
-            title: 'Hold All Insulin (Basal & Bolus) + NS Maintenance + q4h POC BG',
+            title: 'Hold Basal and Bolus Insulin + NS Maintenance + q4h Glucose Checks',
             desc: 'Zero insulin overnight while NPO.',
             quality: 'bad',
             clinicalDelta: -20,
             tensionDelta: 14,
             needsIndication: false,
             requiresBedside: false,
+            patientOutcome: 'He was in DKA by 5:30 AM, with a glucose of 412 and a bicarb of 14. His surgery was canceled, and he went to step-down on an insulin drip.',
             feedback: 'Attending Note: Holding basal insulin in Type 1 DM causes DKA.'
           },
           {
             id: 'ord_sliding_only',
-            title: 'Hold Lantus + Correctional Lispro Scale q6h (BG > 200) + NS Maintenance',
+            title: 'Hold Lantus + Correctional Lispro q6h (BG > 200) + NS Maintenance',
             desc: 'Sliding scale coverage only overnight.',
             quality: 'bad',
             clinicalDelta: -16,
             tensionDelta: 10,
             needsIndication: false,
             requiresBedside: false,
+            patientOutcome: 'The correction doses couldn’t keep up. He was in early DKA by 5:15 AM, and his surgery was postponed.',
             feedback: 'Attending Note: Correctional bolus insulin alone is insufficient in Type 1 DM without basal coverage.'
           }
         ],
@@ -1079,7 +1099,7 @@
             requiresChart: true,
             requiresBedside: true,
             lockText: 'Inspect Epoch Summary AND see patient at bedside (leave room [E]) first',
-            label: '"Saw 411A—she’s drowsy with RR 12, pCO2 58, and got oxycodone + gabapentin recently. Holding Ambien/Xanax; let’s dim lights, give Tylenol PRN, and monitor breathing."',
+            label: '"Just saw her. She’s already drowsy and breathing slowly, so no Ambien or Xanax tonight. Tylenol is fine, and please check her breathing every 2 hours."',
             outcome: 'good',
             clinicalDelta: 4,
             tensionDelta: -2,
@@ -1090,7 +1110,7 @@
             id: 'reply_give_ambien',
             requiresChart: false,
             requiresBedside: false,
-            label: '"Ordered Ambien 10 mg PO once for insomnia—she takes it at home so one dose should help her rest."',
+            label: '"She takes it at home, so I’m comfortable with one dose. Ambien 10 mg PO once, and please space it out from her next oxycodone."',
             outcome: 'bad',
             clinicalDelta: -22,
             tensionDelta: 16,
@@ -1101,7 +1121,7 @@
             id: 'reply_xanax_half',
             requiresChart: false,
             requiresBedside: false,
-            label: '"Let’s give a low dose of Xanax 0.25 mg PO once and keep her on 2L NC."',
+            label: '"I’d avoid Ambien with her COPD. Let’s do a low dose of Xanax instead, 0.25 mg PO once, and keep her on 2 L."',
             outcome: 'bad',
             clinicalDelta: -18,
             tensionDelta: 14,
@@ -1115,24 +1135,26 @@
         options: [
           {
             id: 'ord_nonpharm_sleep',
-            title: 'Hold Sedatives · Sleep Hygiene + Acetaminophen 650 mg PO + q2h RR/SpO2 Checks',
+            title: 'No Sedatives + Acetaminophen 650 mg PO + q2h RR/SpO2 Checks',
             desc: 'Avoid CNS depressants in hypercapnic COPD.',
             quality: 'good',
             clinicalDelta: 4,
             tensionDelta: -2,
             needsIndication: false,
             requiresBedside: true,
+            patientOutcome: 'She dozed off on her own 20 minutes later. Her breathing stayed steady all night.',
             feedback: 'Attending Note: Seeing her somnolent at bedside made the call obvious—never stack Z-drugs on opioids in COPD.'
           },
           {
             id: 'ord_ambien',
-            title: 'Zolpidem (Ambien) 10 mg PO qHS PRN Insomnia',
+            title: 'Zolpidem (Ambien) 10 mg PO x1 + Hold Next Oxycodone Dose',
             desc: 'Give home sleep aid.',
             quality: 'bad',
             clinicalDelta: -22,
             tensionDelta: 16,
             needsIndication: false,
             requiresBedside: false,
+            patientOutcome: 'She was found at 3:15 AM with a respiratory rate of 6 and an SpO2 of 74%. She needed naloxone and BiPAP.',
             feedback: 'Attending Note: High-risk sedative stacking in COPD with RR 12 and pCO2 58.'
           },
           {
@@ -1144,6 +1166,7 @@
             tensionDelta: 14,
             needsIndication: false,
             requiresBedside: false,
+            patientOutcome: 'The pulse ox alarmed at 3:20 AM. Her respiratory rate was 8 and her pCO2 was 78, and she spent the night on BiPAP.',
             feedback: 'Attending Note: Benzodiazepines combined with recent oxycodone + gabapentin suppress respiratory drive in CO2 retainers.'
           }
         ],
@@ -1161,7 +1184,7 @@
       priority: 'PRIORITY',
       patient: 'Samuel Cho (74M)',
       room: '414B · Medicine Floor',
-      issueShort: 'Hgb 7.8 — Senior asks to transfuse 1u PRBC',
+      issueShort: 'Hgb 8.4 — Senior asks to transfuse 1u PRBC',
       sender: 'Dr. Vasquez (PGY-3 Senior)',
       senderRole: 'Senior Resident',
       timerSeconds: 195,
@@ -1178,18 +1201,18 @@
         speaker: 'Dr. Vasquez · PGY-3 Senior',
         role: 'DOOR KNOCK · CORRIDOR',
         dialogue:
-          '"Hey, 414B’s midnight Hgb came back 7.8. Just order 1 unit of PRBCs overnight so the day team doesn’t start rounds with a hemoglobin in the 7s."',
+          '"Hey, 414B’s midnight Hgb came back 8.4. Just order 1 unit of PRBCs overnight so the day team doesn’t start rounds with a hemoglobin in the 8s."',
         choices: [
           {
             id: 'knock_check_hgb',
-            label: '"Let me check his trend, symptoms, and EF first—if he’s stable above 7.0 with HFrEF, transfusing could trigger overload."',
+            label: '"Let me look at his trend and EF first. I’m worried about overloading him."',
             clinicalDelta: 3,
             tensionDelta: 0,
             subtitle: 'Dr. Vasquez: "Fair, check his chart and let me know."'
           },
           {
             id: 'knock_order_blood',
-            label: '"Sure thing, I’ll order 1 unit PRBCs."',
+            label: '"Sure thing. I’ll order 1 unit now so his CBC looks better by the time the day team rounds."',
             clinicalDelta: -10,
             tensionDelta: 10,
             subtitle: 'Dr. Vasquez: "Thanks."'
@@ -1210,7 +1233,7 @@
           { label: 'Temp', val: '36.8°C', abnormal: false }
         ],
         labs: [
-          { name: 'Hemoglobin (2:30 AM)', val: '7.8 g/dL', ref: 'Was 7.9 at 2 PM', flag: 'low' },
+          { name: 'Hemoglobin (2:30 AM)', val: '8.4 g/dL', ref: 'Was 8.5 at 2 PM', flag: 'low' },
           { name: 'BUN / Cr', val: '18 / 1.1', ref: 'Stable', flag: 'normal' },
           { name: 'BNP (Admission)', val: '1,480 pg/mL', ref: '< 100', flag: 'high' }
         ],
@@ -1225,12 +1248,12 @@
         ]
       },
       pagerThread: {
-        topic: '414B Hgb 7.8 — senior wants prophylactic PRBC transfusion',
+        topic: '414B Hgb 8.4 — senior wants prophylactic PRBC transfusion',
         initialMessages: [
           {
             from: 'incoming',
             time: '2:45 AM',
-            text: 'Any update on 414B’s 1 unit PRBC order for that Hgb 7.8?'
+            text: 'Any update on 414B’s 1 unit PRBC order for that Hgb 8.4?'
           }
         ],
         clarifyOption: {
@@ -1243,34 +1266,34 @@
             requiresChart: true,
             requiresBedside: false,
             lockText: 'Inspect Epoch Summary (Hgb trend, EF 32%, BNP) first',
-            label: '"Hgb is stable (7.9 -> 7.8) with no active bleeding or ACS, and his EF is 32% (BNP 1480). Holding PRBCs since threshold is < 7.0 and transfusion risks overload."',
+            label: '"His Hgb is flat at 8.4, he isn’t bleeding, and his EF is 32%. I’d hold the blood and recheck in the morning."',
             outcome: 'good',
             clinicalDelta: 5,
             tensionDelta: -2,
             responseMsg: 'Senior: "You’re right—good catch on the EF 32% and stable trend. Hold the blood."',
-            logNote: 'Withheld unnecessary PRBC transfusion at Hgb 7.8 in stable HFrEF patient.'
+            logNote: 'Withheld unnecessary PRBC transfusion at Hgb 8.4 in stable HFrEF patient.'
           },
           {
             id: 'reply_transfuse_78',
             requiresChart: false,
             requiresBedside: false,
-            label: '"Ordered 1 unit PRBCs over 2 hours so his Hgb is > 8 before morning rounds."',
+            label: '"Ordered 1 unit of PRBCs over 2 hours. With his heart failure I’d rather have him above 9, and the post-transfusion CBC will be back by rounds."',
             outcome: 'bad',
             clinicalDelta: -14,
             tensionDelta: 14,
             responseMsg: '4:10 AM: Patient developed acute dyspnea, SpO2 87%, frothy sputum (TACO) requiring IV Lasix!',
-            logNote: 'Transfused stable Hgb 7.8 in HFrEF patient, causing TACO.'
+            logNote: 'Transfused stable Hgb 8.4 in HFrEF patient, causing TACO.'
           },
           {
             id: 'reply_transfuse_lasix',
             requiresChart: false,
             requiresBedside: false,
-            label: '"Ordering 1 unit PRBCs plus Furosemide 20 mg IV between units just to be safe."',
+            label: '"Ordering 1 unit of PRBCs with furosemide 20 mg IV so he gets the blood without the extra volume."',
             outcome: 'mixed',
             clinicalDelta: -8,
             tensionDelta: 6,
-            responseMsg: 'Senior: "Wait—if he’s stable at 7.8 without active bleeding, why transfuse at all with EF 32%?"',
-            logNote: 'Transfused asymptomatic Hgb 7.8 unnecessarily despite pre-medicating with furosemide.'
+            responseMsg: 'Senior: "Wait—if he’s stable at 8.4 without active bleeding, why transfuse at all with EF 32%?"',
+            logNote: 'Transfused asymptomatic Hgb 8.4 unnecessarily despite pre-medicating with furosemide.'
           }
         ]
       },
@@ -1279,45 +1302,48 @@
         options: [
           {
             id: 'ord_hold_prbc',
-            title: 'Defer PRBC Transfusion · Continue PPI & Routine Morning CBC',
+            title: 'Hold PRBCs + Continue PPI and Home Furosemide + Morning CBC',
             desc: 'Monitor stable hemoglobin.',
             quality: 'good',
             clinicalDelta: 5,
             tensionDelta: -2,
             needsIndication: false,
             requiresBedside: false,
+            patientOutcome: 'His morning hemoglobin was 8.5. He went home the next day without a transfusion.',
             feedback: 'Attending Note: Great advocacy for evidence-based transfusion thresholds and preventing TACO.'
           },
           {
             id: 'ord_prbc_1u',
-            title: 'Transfuse 1 Unit PRBCs Over 2 Hours + Post-Transfusion CBC',
-            desc: 'Raise Hgb > 8.',
+            title: 'Transfuse 1 Unit PRBCs over 2 Hours + Post-Transfusion CBC',
+            desc: 'Raise Hgb > 9.',
             quality: 'bad',
             clinicalDelta: -14,
             tensionDelta: 12,
             needsIndication: true,
             requiresBedside: false,
-            feedback: 'Attending Note: Treating a number (7.8 vs 7.9) instead of the patient caused avoidable volume overload.'
+            patientOutcome: 'He was short of breath by 4:10 AM with an SpO2 of 87%. He had transfusion-associated circulatory overload (TACO) and needed oxygen and IV diuretics.',
+            feedback: 'Attending Note: Treating a number (8.4 vs 8.5) instead of the patient caused avoidable volume overload.'
           },
           {
             id: 'ord_prbc_lasix',
-            title: 'Transfuse 1 Unit PRBCs Over 4 Hours + Furosemide 20 mg IV Pre-Transfusion',
+            title: 'Transfuse 1 Unit PRBCs over 4 Hours + Furosemide 20 mg IV First',
             desc: 'Slow transfusion with diuretic.',
             quality: 'mixed',
             clinicalDelta: -8,
             tensionDelta: 6,
             needsIndication: true,
             requiresBedside: false,
-            feedback: 'Attending Note: Still an unindicated transfusion—restrictive threshold in stable non-ACS patients is Hgb < 7.0 g/dL.'
+            patientOutcome: 'He got through it without overload. He also took on the risks of a transfusion he didn’t need.',
+            feedback: 'Attending Note: This transfusion still wasn’t indicated. The usual cutoff for stable inpatients is 7 g/dL, and 8 is reasonable with heart disease. He is above both.'
           }
         ],
         indications: [
-          { id: 'ind_low_hgb', text: 'Hgb 7.8', quality: 'bad' },
-          { id: 'ind_symp', text: 'Asymptomatic Hgb 7.8 (EF 32%)', quality: 'bad' }
+          { id: 'ind_low_hgb', text: 'Hgb 8.4', quality: 'bad' },
+          { id: 'ind_symp', text: 'Asymptomatic Hgb 8.4 (EF 32%)', quality: 'bad' }
         ]
       },
       teachingPearl:
-        'For hemodynamically stable hospitalized patients without active hemorrhage or ACS, restrictive transfusion threshold is Hgb < 7.0 g/dL.'
+        'For stable inpatients who aren’t bleeding, the usual transfusion cutoff is Hgb < 7 g/dL. With heart disease, < 8 is a reasonable cutoff (AABB 2023). Active ACS is a separate question.'
     },
 
     {
@@ -1391,7 +1417,7 @@
             requiresChart: true,
             requiresBedside: true,
             lockText: 'Inspect Epoch Summary AND examine patient at bedside (leave room [E]) first',
-            label: '"Saw 409A—clear lungs, unilateral calf swelling, POD3 TKA w/ held enoxaparin, HR 114, SpO2 90%. High pretest probability + post-op makes D-dimer unhelpful; ordering STAT CTA Chest."',
+            label: '"Just saw her. With that calf and the missed enoxaparin, a D-dimer won’t help us. Ordering the CTA now."',
             outcome: 'good',
             clinicalDelta: 6,
             tensionDelta: -2,
@@ -1402,7 +1428,7 @@
             id: 'reply_ddimer_delay',
             requiresChart: false,
             requiresBedside: false,
-            label: '"Ordered STAT D-dimer first to screen before paging Radiology for a CTA."',
+            label: '"Makes sense, she’s only a few days out from surgery. STAT D-dimer is in, and I’ll call Radiology for the CTA as soon as it’s positive."',
             outcome: 'bad',
             clinicalDelta: -18,
             tensionDelta: 14,
@@ -1413,7 +1439,7 @@
             id: 'reply_cxr_albuterol',
             requiresChart: false,
             requiresBedside: false,
-            label: '"Ordered portable CXR + Albuterol neb first and will reassess her breathing in 45 min."',
+            label: '"Could be atelectasis on POD3. Portable CXR and an albuterol neb first, and I’ll reassess her breathing in 45 minutes."',
             outcome: 'bad',
             clinicalDelta: -16,
             tensionDelta: 12,
@@ -1447,17 +1473,19 @@
             tensionDelta: -2,
             needsIndication: true,
             requiresBedside: true,
+            patientOutcome: 'The CTA showed a right main pulmonary artery embolus. She started anticoagulation that night, and her oxygen needs improved by morning.',
             feedback: 'Attending Note: Bedside calf/lung exam + high Wells + Cr 0.8 = straight to CTA Chest with a crisp indication.'
           },
           {
             id: 'ord_ddimer_only',
-            title: 'STAT D-Dimer + Supplemental O2 (Hold CT Pending Result)',
+            title: 'STAT D-Dimer + Supplemental O2 + CTA Chest if D-Dimer Is Positive',
             desc: 'Screen with D-dimer first.',
             quality: 'bad',
             clinicalDelta: -16,
             tensionDelta: 12,
             needsIndication: false,
             requiresBedside: false,
+            patientOutcome: 'The D-dimer was over 4,000, as expected after surgery. While you waited for it, her BP fell to 94/60 and she needed 6 L of oxygen.',
             feedback: 'Attending Note: D-dimer never rules out PE in high pretest probability or recent orthopedic surgery.'
           },
           {
@@ -1469,6 +1497,7 @@
             tensionDelta: 14,
             needsIndication: true,
             requiresBedside: false,
+            patientOutcome: 'The X-ray was clear, and she kept getting worse. Her PE was found hours later, after a rapid response.',
             feedback: 'Attending Note: Prophylactic enoxaparin does not treat an acute PE, and CXR cannot rule out PE.'
           }
         ],
@@ -1553,7 +1582,7 @@
             requiresChart: true,
             requiresBedside: false,
             lockText: 'Inspect ALL 4 AM Labs (Na, Ca, Glucose, Hgb) in Epoch first!',
-            label: '"Hold IV KCl for now—Na/K/Ca/Hgb all dropped while glucose spiked to 485, which points to D5 IV dilution. Please draw a STAT repeat BMP from the opposite arm."',
+            label: '"Hold off on that KCl. I think his IV fluids diluted this sample. Can you redraw a BMP from the other arm?"',
             outcome: 'good',
             clinicalDelta: 6,
             tensionDelta: -2,
@@ -1564,7 +1593,7 @@
             id: 'reply_give_kcl',
             requiresChart: false,
             requiresBedside: false,
-            label: '"Yes, critical K+ 2.3—start 40 mEq IV KCl STAT and recheck K+ in 4 hours."',
+            label: '"Yes, 2.3 is dangerous and I don’t want him in an arrhythmia. Start 40 mEq IV KCl now and recheck in 4 hours."',
             outcome: 'bad',
             clinicalDelta: -18,
             tensionDelta: 12,
@@ -1575,7 +1604,7 @@
             id: 'reply_po_kcl_40',
             requiresChart: false,
             requiresBedside: false,
-            label: '"He’s eating clear liquids, so give KCl 40 mEq PO now + 20 mEq PO in 2 hours instead of IV."',
+            label: '"He looks fine and he’s taking clears, so let’s go PO. KCl 40 mEq now, another 20 mEq in 2 hours, and recheck with morning labs."',
             outcome: 'bad',
             clinicalDelta: -12,
             tensionDelta: 8,
@@ -1602,7 +1631,7 @@
         options: [
           {
             id: 'ord_redraw_opposite',
-            title: 'Hold Potassium Replacement · Continue Routine Post-Op Care',
+            title: 'Hold Potassium + Continue Routine Post-Op Care',
             desc: 'Verify contralateral BMP first.',
             quality: 'good',
             clinicalDelta: 6,
@@ -1610,6 +1639,7 @@
             needsIndication: false,
             requiresBedside: false,
             requiresWorkupId: 'wu_bmp_417a',
+            patientOutcome: 'The redraw showed a potassium of 4.0. He never got the KCl, and nobody had to call a rapid response.',
             feedback: 'Attending Note: Textbook critical-thinking catch! Ordering the contralateral BMP first proved it was IV contamination and spared the patient 40 mEq IV KCl.'
           },
           {
@@ -1621,6 +1651,7 @@
             tensionDelta: 12,
             needsIndication: false,
             requiresBedside: false,
+            patientOutcome: 'His potassium was really 4.0. After the IV KCl it was 6.2, and he spent the morning being treated for hyperkalemia.',
             feedback: 'Attending Note: Reading the rest of the BMP/CBC before reacting prevents iatrogenic hyperkalemia.'
           },
           {
@@ -1632,6 +1663,7 @@
             tensionDelta: 8,
             needsIndication: false,
             requiresBedside: false,
+            patientOutcome: 'His potassium was really 4.0. The repeat was 5.4, and he needed extra lab draws to make sure it came back down.',
             feedback: 'Attending Note: Replacing potassium before verifying an obvious D5 dilution artifact causes iatrogenic hyperkalemia.'
           }
         ],
@@ -1715,7 +1747,7 @@
             requiresChart: true,
             requiresBedside: true,
             alwaysVisible: true,
-            label: '"Evaluated her in ED Bay 4—zero end-organ symptoms, normal Cr/trop/UA/EKG. Respectfully declining Medicine admission; restart home lisinopril 20 mg PO with 48h PCP follow-up."',
+            label: '"Saw her in Bay 4. No symptoms and no end-organ damage, so she doesn’t need a bed. Restart her lisinopril and have her see her PCP in 48 hours."',
             outcome: 'good',
             clinicalDelta: 5,
             tensionDelta: 0,
@@ -1726,7 +1758,7 @@
             id: 'reply_accept_htn_admit',
             requiresChart: false,
             requiresBedside: false,
-            label: '"Evaluated or reviewed—accepting to Medicine Tele and ordering IV Hydralazine 10 mg q4h PRN SBP > 160."',
+            label: '"Happy to take her. I’ll admit to Medicine Tele for BP control and order IV hydralazine 10 mg q4h PRN for SBP over 160."',
             outcome: 'bad',
             clinicalDelta: -14,
             tensionDelta: 8,
@@ -1737,7 +1769,7 @@
             id: 'reply_obs_admit',
             requiresChart: false,
             requiresBedside: false,
-            label: '"Accepting to Medicine Observation overnight to restart her oral lisinopril and recheck BP."',
+            label: '"I’ll take her to Observation overnight. We can restart the oral lisinopril, watch her pressure, and send her home in the morning if it’s better."',
             outcome: 'mixed',
             clinicalDelta: -6,
             tensionDelta: 4,
@@ -1751,7 +1783,7 @@
         options: [
           {
             id: 'ord_refuse_htn',
-            title: 'Refuse Admission Consult · Recommend ED Discharge + Restart Home Lisinopril 20 mg PO + 48h PCP Follow-Up',
+            title: 'Decline Admission + Restart Lisinopril 20 mg PO + PCP in 48 Hours',
             desc: 'Asymptomatic hypertension without end-organ damage is managed outpatient.',
             quality: 'good',
             alwaysVisible: true,
@@ -1759,28 +1791,31 @@
             tensionDelta: 0,
             needsIndication: false,
             requiresBedside: true,
+            patientOutcome: 'She took her lisinopril in the ED and went home. Her BP was 138/84 at her PCP visit.',
             feedback: 'Attending Note: Great call. Asymptomatic hypertension ("hypertensive urgency") without end-organ damage does NOT require hospital admission or IV antihypertensives.'
           },
           {
             id: 'ord_admit_hydralazine',
-            title: 'Accept Admission to Medicine Tele + IV Hydralazine 10 mg PRN SBP > 160',
+            title: 'Admit to Medicine Tele + IV Hydralazine 10 mg PRN SBP > 160',
             desc: 'Admit for BP control.',
             quality: 'bad',
             clinicalDelta: -14,
             tensionDelta: 8,
             needsIndication: false,
             requiresBedside: false,
+            patientOutcome: 'Her BP dropped to 94/58 after the hydralazine, and she nearly fainted on the way to the bathroom. She felt fine before she was admitted.',
             feedback: 'Attending Note: Unnecessary inpatient admission and IV hydralazine risks precipitous hypotension/renal hypoperfusion.'
           },
           {
             id: 'ord_admit_obs',
-            title: 'Accept Admission to Medicine Observation + Resume Home Lisinopril 20 mg PO',
+            title: 'Admit to Observation + Resume Lisinopril 20 mg PO + BP Checks q4h',
             desc: 'Monitor BP overnight.',
             quality: 'mixed',
             clinicalDelta: -6,
             tensionDelta: 4,
             needsIndication: false,
             requiresBedside: false,
+            patientOutcome: 'She did fine, and she got a bill for a night she didn’t need. A sicker patient waited in the ED for that bed.',
             feedback: 'Attending Note: Restarting oral meds with outpatient follow-up is safe from the ED—no inpatient bed needed.'
           }
         ],
@@ -1858,7 +1893,7 @@
             id: 'reply_accept_sea',
             requiresChart: true,
             requiresBedside: true,
-            label: '"Evaluated him in ED Bay 9—focal L3–L4 percussion tenderness, 4/5 leg weakness, fever, prior MSSA/IVDU. Accepting STAT: ordering MRI Lumbar Spine w/ contrast, blood cultures, Vanc/Cefepime & Neurosurgery."',
+            label: '"Examined him in Bay 9. I’m worried about an epidural abscess. STAT MRI, cultures, antibiotics, and I’m calling Neurosurgery."',
             outcome: 'good',
             clinicalDelta: 6,
             tensionDelta: -2,
@@ -1870,7 +1905,7 @@
             requiresChart: false,
             requiresBedside: false,
             alwaysVisible: true,
-            label: '"Declining Medicine admission—uncomplicated back pain with normal lumbar X-ray can be discharged with Flexeril, NSAIDs, and outpatient follow-up."',
+            label: '"His X-ray is normal and he’s had this for 5 days. I’d discharge him with Flexeril, NSAIDs, and PCP follow-up, and tell him to come back if it gets worse."',
             outcome: 'bad',
             clinicalDelta: -26,
             tensionDelta: 22,
@@ -1881,7 +1916,7 @@
             id: 'reply_admit_pain_only',
             requiresChart: false,
             requiresBedside: false,
-            label: '"Accepting to Medicine Floor for IV Ketorolac + Morphine PRN pain control and PT consult in the morning."',
+            label: '"I’ll take him to the floor for pain control. IV ketorolac, morphine PRN, and a PT consult in the morning."',
             outcome: 'bad',
             clinicalDelta: -16,
             tensionDelta: 12,
@@ -1908,18 +1943,19 @@
         options: [
           {
             id: 'ord_accept_sea',
-            title: 'Accept Admission · STAT MRI Spine w/ Contrast + Blood Cultures + Vanc/Cefepime + Emergent Neurosurgery Consult',
+            title: 'Admit + STAT MRI Spine + Cultures + Vanc/Cefepime + Neurosurgery',
             desc: 'Treat suspected spinal epidural abscess.',
             quality: 'good',
             clinicalDelta: 6,
             tensionDelta: -2,
             needsIndication: true,
             requiresBedside: true,
+            patientOutcome: 'The MRI showed an epidural abscess at L3-L4. Neurosurgery drained it before dawn, and his leg strength started to come back.',
             feedback: 'Attending Note: Life- and limb-saving catch! Normal plain X-rays NEVER rule out spinal epidural abscess—you saw the red flags (fever, IVDU, focal tenderness, leg weakness) in person.'
           },
           {
             id: 'ord_refuse_backpain',
-            title: 'Refuse Admission Consult · Recommend ED Discharge with Cyclobenzaprine + Naproxen',
+            title: 'Decline Admission + ED Discharge with Cyclobenzaprine, Naproxen and PCP Follow-Up',
             desc: 'Outpatient musculoskeletal back pain management.',
             quality: 'bad',
             alwaysVisible: true,
@@ -1927,17 +1963,19 @@
             tensionDelta: 22,
             needsIndication: false,
             requiresBedside: false,
+            patientOutcome: 'He collapsed outside the ED at 4:45 AM and couldn’t move his legs. The epidural abscess was found too late to be sure he’d walk again.',
             feedback: 'Attending Note: Refusing this consult came back to bite hard—fever + WBC 14.2 + IVDU + neuro deficits = spinal epidural abscess until MRI proves otherwise.'
           },
           {
             id: 'ord_admit_pain_ctrl',
-            title: 'Accept Admission to Floor · IV Morphine + Acetaminophen + Morning PT/OT',
+            title: 'Admit to Floor + IV Morphine PRN + Acetaminophen + PT/OT Evaluation in AM',
             desc: 'Admit for analgesia overnight.',
             quality: 'bad',
             clinicalDelta: -16,
             tensionDelta: 12,
             needsIndication: false,
             requiresBedside: false,
+            patientOutcome: 'By 5:30 AM he couldn’t move his toes and was incontinent. The morphine had covered the pain while the abscess pressed on his nerves.',
             feedback: 'Attending Note: Admitting for analgesia alone without emergent MRI and empiric antibiotics delays decompression and risks permanent paralysis.'
           }
         ],
@@ -2021,7 +2059,7 @@
             id: 'reply_accept_ugib',
             requiresChart: true,
             requiresBedside: true,
-            label: '"Evaluated in ED Bay 2—orthostatic (86/52), Hgb dropped 12.1 -> 8.7, BUN 41, dark melena on apixaban + naproxen. Accepting to Tele/Step-Down: 2 large-bore IVs, T&S, IV PPI, hold apixaban/NSAID & page GI."',
+            label: '"Examined her in Bay 2. This is a GI bleed. Stop the apixaban and naproxen, place two large IVs, send a type and screen, and I’ll page GI."',
             outcome: 'good',
             clinicalDelta: 6,
             tensionDelta: -2,
@@ -2033,7 +2071,7 @@
             requiresChart: false,
             requiresBedside: false,
             alwaysVisible: true,
-            label: '"Declining Medicine admission—Head CT is negative and vitals are stable; social work / outpatient PT can follow up."',
+            label: '"Her head CT is negative and her vitals are stable, so I don’t think she needs an admission. Social work and outpatient PT can see her this week."',
             outcome: 'bad',
             clinicalDelta: -24,
             tensionDelta: 20,
@@ -2044,7 +2082,7 @@
             id: 'reply_admit_routine_pt',
             requiresChart: false,
             requiresBedside: false,
-            label: '"Accepting to Medicine Floor with PT/OT eval in the morning and continue home apixaban + naproxen."',
+            label: '"I’ll take her to the floor for weakness. PT/OT in the morning, and we’ll continue her home apixaban and naproxen overnight."',
             outcome: 'bad',
             clinicalDelta: -20,
             tensionDelta: 14,
@@ -2058,18 +2096,19 @@
         options: [
           {
             id: 'ord_accept_ugib',
-            title: 'Accept Admission to Tele · 2 Large-Bore IVs + Type & Screen + IV Pantoprazole + Hold Apixaban/Naproxen + GI Consult',
+            title: 'Admit to Tele + Hold Apixaban/Naproxen + IV PPI + Type & Screen + GI Consult',
             desc: 'Manage acute upper GI bleed.',
             quality: 'good',
             clinicalDelta: 6,
             tensionDelta: -2,
             needsIndication: false,
             requiresBedside: true,
+            patientOutcome: 'She got blood overnight, and GI clipped a bleeding ulcer in the morning. Her hemoglobin held steady after that.',
             feedback: 'Attending Note: Textbook catch! "Dizziness / Placement" in an elderly patient on Apixaban + NSAID with Hgb 8.7 (down from 12.1) and BUN 41 is an acute UGIB until proven otherwise.'
           },
           {
             id: 'ord_refuse_ftt',
-            title: 'Refuse Admission Consult · Recommend ED Discharge with Outpatient PT & PCP Follow-Up',
+            title: 'Decline Admission + ED Discharge with Outpatient PT, Social Work and PCP Follow-Up',
             desc: 'Decline social/placement admission.',
             quality: 'bad',
             alwaysVisible: true,
@@ -2077,17 +2116,19 @@
             tensionDelta: 20,
             needsIndication: false,
             requiresBedside: false,
+            patientOutcome: 'She fainted on her way out of the ED with a BP of 68/40 and vomited blood in the lobby. She went to the ICU.',
             feedback: 'Attending Note: Refusing without evaluating her in person came back to bite—she was actively bleeding on Apixaban and collapsed in the ED.'
           },
           {
             id: 'ord_admit_floor_pt',
-            title: 'Accept Admission to Floor · Continue Home Meds + PT/OT Evaluation in AM',
+            title: 'Admit to Floor + Continue Home Meds + PT/OT Evaluation in AM',
             desc: 'Admit for weakness workup.',
             quality: 'bad',
             clinicalDelta: -20,
             tensionDelta: 14,
             needsIndication: false,
             requiresBedside: false,
+            patientOutcome: 'She got her morning apixaban and naproxen, then vomited a large amount of blood at 5 AM. She went to the ICU.',
             feedback: 'Attending Note: Continuing apixaban and naproxen in an acute UGIB risks catastrophic hemorrhage.'
           }
         ],
