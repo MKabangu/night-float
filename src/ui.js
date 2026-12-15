@@ -433,9 +433,19 @@
         const missingWorkup = r.requiresWorkupId && !(c._workupStates && c._workupStates[r.requiresWorkupId] && c._workupStates[r.requiresWorkupId].status === 'done');
         const blockedByWrongOrder = c._resolved && c._orderQuality !== 'good' && r.outcome === 'good';
         const locked = blockedByWrongOrder || (isTut && (missingChart || missingBedside || missingWorkup));
-        const lockReason = blockedByWrongOrder
-          ? `Blocked — contradicts signed Epoch order (${c._chosenOrderTitle})`
-          : r.lockText;
+        let lockReason = '';
+        if (blockedByWrongOrder) {
+          lockReason = `Blocked — contradicts signed Epoch order (${c._chosenOrderTitle})`;
+        } else if (locked) {
+          const partsNeeded = [];
+          if (missingChart) partsNeeded.push('Open Epoch 2 Summary');
+          if (missingWorkup) {
+            const wuObj = (c.orderPlan.workupOrders || []).find((w) => w.id === r.requiresWorkupId);
+            partsNeeded.push(`Complete ${wuObj ? wuObj.title : 'diagnostic order'} in 3 Orders`);
+          }
+          if (missingBedside) partsNeeded.push('Examine patient at bedside (exit door [E])');
+          lockReason = `${partsNeeded.join(' & ')} first`;
+        }
         const isSel = !locked && this.selectedReplyId === r.id;
         if (isSel) selectedObj = r;
         const btn = document.createElement('button');
@@ -669,7 +679,7 @@
             ${c.chart.notes.map((n) => `<p style="margin-bottom:6px;">${n}</p>`).join('')}
             ${
               c._bedsideExamined
-                ? `<p style="margin-top:8px; padding:8px; background:#dff4ec; border-radius:4px; color:#0e5a40;"><strong>Your Bedside Exam:</strong> ${c.bedsideExam.summary}</p>`
+                ? `<p style="margin-top:8px; padding:8px; background:#dff4ec; border-radius:4px; color:#0e5a40;"><strong>Your Bedside Exam${c._bedsideExamTime ? ` (${c._bedsideExamTime})` : ''}:</strong> ${c.bedsideExam.summary}</p>`
                 : isTut
                   ? `<p style="margin-top:8px; color:#b45309; font-weight:700;">No intern bedside exam documented yet. Stand up (Esc) and exit through the call room door [E] to examine the patient.</p>`
                   : `<p style="margin-top:8px; color:#647d8f;">No intern bedside exam documented.</p>`
@@ -910,6 +920,7 @@
       if (needsInd) {
         const chipsEl = document.getElementById('indication-chips');
         c.orderPlan.indications.forEach((ind) => {
+          if (!c._chartInspected && (ind.quality !== 'bad' || ind.requiresChart)) return;
           const chip = document.createElement('button');
           chip.className = `indication-chip ${this.selectedIndicationId === ind.id ? 'selected' : ''}`;
           chip.textContent = ind.text;

@@ -115,7 +115,8 @@
       document.getElementById('phone-mini').addEventListener('click', () => this.ui.togglePhone(true));
       document.getElementById('pill-pages').addEventListener('click', () => this.ui.togglePhone(true));
       document.getElementById('btn-ws-pages').addEventListener('click', () => {
-        const unread = this.activeCases.find((c) => !c._pageReplied);
+        const curOpen = this.selectedCase && !this.selectedCase._pageReplied ? this.selectedCase : null;
+        const unread = curOpen || this.activeCases.find((c) => !c._pageReplied);
         this.ui.togglePhone(true, (unread && unread.id) || null);
       });
       document.getElementById('bottom-page-banner').addEventListener('click', () => {
@@ -451,7 +452,7 @@
       this.advanceClock(6);
       if (!c._bedsideExamined) {
         c._bedsideExamined = true;
-        c.chart.notes.push(`${this.clockStr} Intern Bedside Exam: ${c.bedsideExam.summary}`);
+        c._bedsideExamTime = this.clockStr;
         this.addLog(c.patient, 'Bedside Exam', c.bedsideExam.unlockNote, true);
       }
       this.refresh3DMonitors();
@@ -788,8 +789,7 @@
                 c.chart.ecg.confirmed12Lead = true;
               }
               if (!c._workupResults) c._workupResults = [];
-              c._workupResults.push(wu.resultText);
-              c.chart.notes.push(`${this.clockStr} ${wu.resultText}`);
+              c._workupResults.push(`${this.clockStr} · ${wu.resultText}`);
               window.NightAudio.playSignSuccess();
               this.ui.toast(wu.notification);
               this.addLog(c.patient, 'Result Ready', wu.resultText, true);

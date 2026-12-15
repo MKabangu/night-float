@@ -184,14 +184,14 @@
       priority: 'PRIORITY',
       patient: 'Brenda Holloway (52F)',
       room: '408A · General Med',
-      issueShort: 'CT Abdomen ordered with "pain" indication',
+      issueShort: 'CT Abdomen requested for belly discomfort',
       sender: 'Dr. Vasquez (PGY-3 Senior)',
       senderRole: 'Senior Resident',
       timerSeconds: 200,
       hasKnock: true,
       needsBedsideFirst: true,
       repageNags: [
-        'Patient in 408A is pressing call bell again! Put the CT in with "pain"!',
+        'Patient in 408A is pressing call bell again—did you order that CT Abdomen yet?',
         'Hello?? Radiology closes CT protocol desk soon—where is that order?'
       ],
       bedsideExam: {
@@ -202,18 +202,18 @@
         speaker: 'Dr. Vasquez · PGY-3 Senior',
         role: 'DOOR KNOCK · CORRIDOR',
         dialogue:
-          '"Hey, 408A is still complaining of belly discomfort. Just put in a CT Abdomen/Pelvis with contrast—type \'pain\' in the indication box so Radiology protocols it fast and the nurse stops paging us."',
+          '"Hey, 408A is still complaining of belly discomfort. Can you just put in a CT Abdomen/Pelvis with contrast so we clear it before the nurse keeps paging us?"',
         choices: [
           {
             id: 'knock_check_first',
-            label: '"Let me go examine her first. I’d rather not send ‘pain’ to Radiology."',
+            label: '"Let me go examine her and look at her chart first. Then I’ll decide on the scan."',
             clinicalDelta: 3,
             tensionDelta: 0,
             subtitle: 'Dr. Vasquez: "Fine, go examine her and check her last BM. Don’t take forever."'
           },
           {
             id: 'knock_yes_boss',
-            label: '"Got it. I’ll put the CT in now with ‘pain’ so Radiology protocols it and you can get back to the ED."',
+            label: '"Got it. I’ll put the CT in now so Radiology can protocol it and you can get back to the ED."',
             clinicalDelta: -8,
             tensionDelta: 8,
             subtitle: 'Dr. Vasquez: "Cool, appreciate it." (Radiology protocol desk is going to hate that...)'
@@ -257,7 +257,7 @@
           {
             from: 'incoming',
             time: '11:18 PM',
-            text: 'Did you get that CT Abdomen/Pelvis w/ contrast in for 408A? Indication "pain" is fine, radiology will figure it out.'
+            text: 'Did you get that CT Abdomen/Pelvis w/ contrast in for 408A yet?'
           }
         ],
         clarifyOption: {
@@ -281,12 +281,12 @@
             id: 'reply_ct_pain',
             requiresChart: false,
             requiresBedside: false,
-            label: '"CT Abdomen/Pelvis with contrast is in. I put ‘pain’ as the indication so it gets protocolled fast and we have an answer before rounds."',
+            label: '"CT Abdomen/Pelvis with contrast is in. I asked Radiology to protocol it tonight so we have an answer before rounds."',
             outcome: 'bad',
             clinicalDelta: -14,
             tensionDelta: 18,
-            responseMsg: 'Radiology Resident (11:29 PM): "Rejected CT A/P for \'pain\'—no clinical question, normal labs, and patient has an IV contrast allergy! Examine the patient first."',
-            logNote: 'Ordered CT with vague "pain" indication despite contrast allergy and unexamined benign abdomen.'
+            responseMsg: 'Radiology Resident (11:29 PM): "Rejected CT A/P—inadequate indication, normal labs, and patient has an IV contrast allergy! Examine the patient first."',
+            logNote: 'Ordered CT with inadequate indication despite contrast allergy and unexamined benign abdomen.'
           },
           {
             id: 'reply_ct_noncon',
@@ -1339,7 +1339,7 @@
         ],
         indications: [
           { id: 'ind_low_hgb', text: 'Hgb 8.4', quality: 'bad' },
-          { id: 'ind_symp', text: 'Asymptomatic Hgb 8.4 (EF 32%)', quality: 'bad' }
+          { id: 'ind_symp', text: 'Asymptomatic Hgb 8.4 (EF 32%)', quality: 'bad', requiresChart: true }
         ]
       },
       teachingPearl:
