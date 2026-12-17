@@ -1684,8 +1684,8 @@
       patient: 'Gloria Chen (56F)',
       room: 'ED Bay 4 · Emergency Dept',
       issueShort: 'ED Admit Consult: Asymptomatic HTN (BP 178/98)',
-      sender: 'Dr. Park (ED Attending)',
-      senderRole: 'ED Attending',
+      sender: 'Dr. Park (ED Intern)',
+      senderRole: 'ED Intern',
       timerSeconds: 210,
       hasKnock: false,
       needsBedsideFirst: true,
@@ -1725,7 +1725,7 @@
           'ED: None given yet'
         ],
         notes: [
-          'ED Attending Note: BP 178/98 on repeat cuff. Requesting Medicine admission for hypertensive urgency.'
+          'ED Intern Note: BP 178/98 on repeat cuff. Requesting Medicine admission for hypertensive urgency.'
         ]
       },
       pagerThread: {
@@ -1835,8 +1835,8 @@
       patient: 'Devon Carter (48M)',
       room: 'ED Bay 9 · Emergency Dept',
       issueShort: 'ED Admit Consult: Low back pain, normal lumbar X-ray',
-      sender: 'Dr. Park (ED Attending)',
-      senderRole: 'ED Attending',
+      sender: 'Dr. Park (ED Intern)',
+      senderRole: 'ED Intern',
       timerSeconds: 185,
       hasKnock: false,
       needsBedsideFirst: true,
@@ -1998,8 +1998,8 @@
       patient: 'Evelyn Brooks (82F)',
       room: 'ED Bay 2 · Emergency Dept',
       issueShort: 'ED Admit Consult: "Dizziness / Placement" (Normal Head CT)',
-      sender: 'Dr. Park (ED Attending)',
-      senderRole: 'ED Attending',
+      sender: 'Dr. Park (ED Intern)',
+      senderRole: 'ED Intern',
       timerSeconds: 185,
       hasKnock: false,
       needsBedsideFirst: true,
