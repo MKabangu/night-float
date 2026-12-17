@@ -56,11 +56,12 @@ html, body {
   display: block;
 }
 
-/* Progressive fatigue blur layer sits above 3D scene and below/over HUD lightly */
+/* Fatigue blur covers everything in the game: room, HUD, chart, phone and alerts.
+   Its z-index must stay higher than theirs (the highest is .global-alerts at 85). */
 #fatigue-blur-overlay {
   position: fixed;
   inset: 0;
-  z-index: 35;
+  z-index: 90;
   pointer-events: none;
   backdrop-filter: blur(var(--fatigue-blur, 0px));
   -webkit-backdrop-filter: blur(var(--fatigue-blur, 0px));
@@ -481,6 +482,15 @@ html, body {
   align-items: center;
   justify-content: center;
   padding: 24px;
+}
+
+/* Menus sit above the fatigue blur so they are always readable */
+#pause-modal,
+#settings-modal,
+#controls-modal,
+#credits-modal,
+#log-modal {
+  z-index: 100;
 }
 
 .modal-card {
